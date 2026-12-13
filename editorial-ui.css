@@ -1,0 +1,49 @@
+/* Printed collage: supplied marble, offset paper and dry-ink accents. */
+:root{--ui-marble:url('assets/ui-blue-marble.png');--ink-grain:radial-gradient(ellipse at center,#fff9 .45px,transparent .8px);--acid:#d8ff53}
+dialog{padding:34px 40px 40px;border:0;box-shadow:0 16px 70px #052c4933;background:linear-gradient(103deg,transparent 0 84%,#ffffffd9 84%),var(--ui-marble) right 70%/cover;isolation:isolate}
+.modal-head{position:relative;isolation:isolate;min-height:115px;border:0;padding:8px 0 25px;margin:0 0 18px;align-items:flex-start}
+.modal-head:before{content:"";position:absolute;z-index:-1;inset:-34px 36% -8px -40px;background:#fcfcfa;transform:skewY(-3deg);transform-origin:left top}
+.modal-head:after{content:"";position:absolute;z-index:-1;left:-18px;top:56px;width:62%;height:19px;background-image:var(--ink-grain),linear-gradient(90deg,var(--acid),#d8ff5366);background-size:3px 2px,auto;transform:rotate(-4deg)}
+.modal-head h2{font-family:'Yu Mincho','Hiragino Mincho ProN',serif;font-size:28px;font-weight:500;letter-spacing:.12em;background:none;margin:15px 0 0}
+.modal-head .eyebrow{font-size:9px;color:#24515d;letter-spacing:.36em}
+.modal-head .round-button,.modal-head .icon-button{border:0;border-radius:0;background:#fcfcfa;width:40px;height:40px;color:#152c35}
+#modal-content{position:relative;background:#fcfcfaf5;padding:24px 28px 30px;box-shadow:-12px 9px 0 #ffffff99;line-height:1.85}
+#modal-content:after{content:"";display:block;height:9px;width:35%;margin:28px -12px -21px auto;transform:rotate(-3deg);background-image:var(--ink-grain),linear-gradient(90deg,var(--acid),#d8ff5311);background-size:3px 2px,auto;pointer-events:none}
+.modal-actions{gap:14px}
+.action-button{position:relative;border:0;border-bottom:1px solid #142c3833;background:linear-gradient(176deg,transparent 56%,#d8ff53c9 56% 86%,transparent 86%);padding:12px 16px;font-size:14px;letter-spacing:.08em;text-align:left;min-height:46px}
+.action-button:hover{background:#d8ff53}
+.chapter-card,.save-card{background:#fff;border:0;border-left:3px solid #a5e9ec;box-shadow:0 1px 0 #112b3826;padding:18px 20px}
+.chapter-card:nth-child(even),.save-card:nth-child(even){background:#edfafa}
+.chapter-card:hover,.save-card:hover{background:#eaffb2}
+.work-notice h3{border:0;background:linear-gradient(176deg,transparent 70%,#78dce5a8 70% 88%,transparent 88%);padding-right:20px}
+/* Keep the text on clean paper; marble appears as an inset print at the edges. */
+.game-screen:not(.cinematic-mode):not(.ghost-tale-mode):not(:has(.story-card:not([hidden]))) .dialogue-box{border:0;border-radius:0;background:linear-gradient(100deg,#fcfcfafc 0 76%,#fcfcfaee 87%,#fcfcfa22 100%),var(--ui-marble) right 58%/cover;box-shadow:7px 7px 0 #ffffff8a;color:#162c34;padding-top:30px}
+.game-screen:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box:before{content:"";position:absolute;left:0;top:0;width:33%;height:5px;pointer-events:none;background-image:var(--ink-grain),linear-gradient(90deg,var(--speaker-color,#9fbdc6),transparent);background-size:3px 2px,auto}
+.game-screen:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box:after{content:"";position:absolute;right:6%;bottom:10px;width:12%;height:7px;background-image:var(--ink-grain),linear-gradient(90deg,var(--acid),#d8ff5300);background-size:3px 2px,auto;transform:rotate(-3deg);pointer-events:none}
+.game-screen.narration-mode:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box{background:linear-gradient(100deg,#f0f5f5fc 0 78%,#f0f5f5e8 92%,#f0f5f588),var(--ui-marble) right 58%/cover;box-shadow:5px 5px 0 #dcebee80}
+.speaker-tab{position:relative;isolation:isolate;background:transparent!important;margin-left:17px;padding:9px 28px 10px;min-width:125px;font-weight:600;letter-spacing:.18em}
+.speaker-tab:before{content:"";position:absolute;z-index:-1;inset:7px -8px 3px -5px;transform:rotate(-3deg);background-image:var(--ink-grain),linear-gradient(90deg,var(--speaker-color,#dce3e5),var(--speaker-color,#dce3e5));background-size:3px 2px,auto}
+.play-tools{padding-top:20px;gap:5px}
+.play-tools button{border:0;background:#fcfcfaf2;padding:8px 11px;position:relative;box-shadow:none}
+.play-tools button:nth-child(3n+1){background:#e3f8f6f5}
+.play-tools button:hover,.play-tools button[aria-pressed=true]{background:#d8ff53}
+.choices button{border:0;border-radius:0;padding:20px 28px;background:linear-gradient(100deg,#fcfcfa 0 75%,#fcfcfa55),var(--ui-marble) center/cover;box-shadow:6px 6px 0 #fcfcfa88;text-align:left}
+.choices button:nth-child(even){margin-left:12px}
+.choices button:hover,.choices button:focus-visible{background:#e8ff9e}
+.location-chip{border:0;box-shadow:3px 3px 0 #ffffff77}
+.location-chip span:first-child{background-image:var(--ink-grain),linear-gradient(var(--acid),var(--acid));background-size:3px 2px,auto}
+.ghost-tale-mode .play-tools button{background:#172028bb;color:#ddd9d1}
+@media(max-width:700px){
+ dialog{padding:24px 18px 24px;width:94vw;max-height:90dvh}
+ .modal-head{min-height:100px;padding:5px 7px 20px;margin-bottom:12px}
+ .modal-head:before{inset:-24px 24% -3px -18px}
+ .modal-head:after{left:0;top:49px;width:70%;height:15px}
+ .modal-head h2{font-size:23px}
+ #modal-content{padding:17px 17px 24px;box-shadow:-5px 5px 0 #ffffff88;font-size:14px}
+ .action-button{font-size:13px}
+ .game-screen:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box{padding-top:24px}
+ .play-tools{padding-top:15px;gap:4px}.play-tools button{padding:8px;font-size:12px}
+ .speaker-tab{margin-left:9px;padding:8px 22px;font-size:14px}
+ .choices button{padding:16px 20px}
+}
+@media(max-height:500px){.modal-head{min-height:85px}.game-screen:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box{padding-top:18px}.play-tools{padding-top:12px}}

@@ -1,0 +1,75 @@
+/* Booklet art direction: white margins, cyan, cobalt, and lime strips. */
+.title-screen{background:#fafbf9;color:#151b20}
+.title-art{inset:9% 0 15% 43%;background-position:center 48%;background-size:cover;transform:none}
+.title-wash{inset:0;background:none;pointer-events:none}
+.title-wash:before{content:"";position:absolute;left:39%;top:36%;width:9%;height:52%;background:linear-gradient(#d4ff57 65%,#d4ff5700)}
+.title-wash:after{content:"";position:absolute;left:66%;right:0;bottom:9%;height:12px;background:#d4ff57}
+.title-header{top:4%;right:4%;display:flex}
+.title-header:before{content:"二次創作ノベルゲーム";margin-right:auto;font-size:10px;letter-spacing:.35em}
+.title-header .icon-button{border-radius:0;border:0;background:#d4ff57;color:#151b20}
+.title-copy{inset:12% auto auto 6%;width:34%;pointer-events:auto}
+.title-copy h1.title-logo{position:static;width:100%;max-width:440px;margin:0 0 20px}
+.title-menu{position:static;width:87%;display:grid;grid-template-columns:1fr;gap:0}
+.title-menu button{height:54px;padding:0 14px;border:0;border-bottom:1px solid #18242b40;background:transparent;font-size:14px;font-weight:500;letter-spacing:.15em;color:#151b20}
+.title-menu button.primary{grid-column:auto;background:#d4ff57;border:0;box-shadow:none;margin:0}
+.title-menu button:hover{background:#b6f7f1;transform:none}
+.title-menu .menu-no{font-size:10px;margin-right:25px}
+.title-menu .arrow{font-size:20px;font-weight:400}
+.title-notice{left:6%;bottom:10%;padding:0;background:transparent;border-radius:0;font-size:10px;color:#151b20;letter-spacing:.08em}
+.title-footer{left:6%;right:4%;bottom:3.5%;color:#151b20;font-size:10px;letter-spacing:.1em}
+.title-footer button{font-size:12px;padding:6px 0;border-bottom:2px solid #65dce4}
+.title-footer .edition{border-radius:0;background:transparent;font-size:10px;padding:0}
+dialog{--ink:#151b20;--paper:#fafbf9;--yellow:#d4ff57;--muted:#52656b;color:var(--ink);background:var(--paper);border:0;border-radius:0;box-shadow:12px 12px 0 #66dce4;padding:32px}
+dialog::backdrop{background:#08377b55;backdrop-filter:blur(5px)}
+.modal-head{border-bottom:1px solid #151b2030;padding-bottom:22px}
+.modal-head h2{font-size:23px;font-weight:500;letter-spacing:.15em;display:table;background:linear-gradient(transparent 70%,#d4ff57 70%)}
+.modal-head .eyebrow{color:#416f87;letter-spacing:.3em;font-size:9px}
+.modal-head .icon-button{border-radius:0;background:transparent;border:1px solid #151b2030}
+.action-button{border:0;border-radius:0;background:#d4ff57;font-weight:500}
+.chapter-card,.save-card{border:0;border-bottom:1px solid #151b2030;border-radius:0;background:#e8f9f8}
+.chapter-card:hover,.save-card:hover{background:#d4ff5777}
+.chapter-card b{font-weight:500;font-size:17px}
+.setting input[type=range]{accent-color:#0674d0}
+.setting select{border-radius:0}
+.work-notice h3{display:table;border-bottom:3px solid #65dce4}
+@media(max-aspect-ratio:3/4){
+ .title-art{inset:11% 0 38% 19%;background-position:center 35%}
+ .title-wash:before{left:7%;top:26%;width:19%;height:31%}
+ .title-wash:after{left:73%;bottom:7%;height:8px}
+ .title-header{top:3%;left:7%;right:7%}
+ .title-header:before{font-size:9px;letter-spacing:.18em}
+ .title-copy{inset:0;width:auto;pointer-events:none}
+ .title-copy h1.title-logo{position:absolute;top:30%;left:24%;width:74%;max-width:none;margin:0;filter:drop-shadow(0 1px 2px #fff9)}
+ .title-menu{position:absolute;left:7%;bottom:16%;width:86%;pointer-events:auto}
+ .title-menu button{height:45px;font-size:13px}
+ .title-notice{left:7%;bottom:8%;font-size:9px}
+ .title-footer{left:7%;right:7%;bottom:2.5%;gap:10px}
+ .title-footer button{font-size:10px}
+ .title-footer .edition{font-size:8px}
+ dialog{padding:23px;box-shadow:6px 6px 0 #66dce4}
+}
+@media(max-height:500px) and (min-aspect-ratio:3/4){
+ .title-copy{top:5%;width:34%}
+ .title-copy h1.title-logo{width:210px;margin-bottom:0}
+ .title-menu button{height:33px;font-size:12px}
+ .title-notice{left:auto;right:4%;bottom:11%;background:#fafbf9e8;padding:3px 6px;font-size:9px}
+ .title-header:before{display:none}
+ .title-footer{bottom:2%}
+}
+
+/* v69: reading UI follows the booklet, preserving speaker accents. */
+.title-copy h1.title-logo{transform:scale(1.12);transform-origin:center center}
+.game-screen:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box{background:rgba(250,251,249,.97);color:#19242a;border:1px solid #19242a30;border-top:3px solid var(--speaker-color,#8eabb2);border-radius:0;box-shadow:4px 4px 0 #67dce455;text-shadow:none}
+.game-screen.narration-mode:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box{background:rgba(237,243,244,.97);border-left:3px solid #8eabb2;border-top:1px solid #8eabb250;box-shadow:none;color:#354751}
+.speaker-tab{border:0;border-radius:0;margin-left:0;padding:9px 25px;min-width:130px;font-size:15px;font-weight:600;color:#19242a;letter-spacing:.16em}
+.game-screen:not(.ghost-tale-mode) .next-mark{color:#147ca4}
+.play-tools{gap:6px}
+.play-tools button{border-radius:0;background:#fafbf9ed;border:0;border-bottom:2px solid #68dce4;padding:8px 12px;font-weight:500;font-size:12px;color:#19242a;letter-spacing:.04em}
+.play-tools button:hover,.play-tools button[aria-pressed=true]{background:#d4ff57;border-bottom-color:#d4ff57}
+.location-chip{border-radius:0;box-shadow:none;background:#fafbf9;color:#19242a;font-weight:500;border-bottom:2px solid #68dce4}
+.location-chip span:first-child{background:#d4ff57}
+.game-header .round-button,.show-ui{border-radius:0;border:0;background:#fafbf9;color:#19242a}
+.choices button{border:0;border-left:5px solid #68dce4;border-radius:0;background:#fafbf9;color:#19242a;box-shadow:4px 4px 0 #68dce450;font-weight:500;letter-spacing:.08em}
+.choices button:hover,.choices button:focus-visible{background:#d4ff57;border-left-color:#d4ff57}
+.ghost-tale-mode .play-tools button{background:#172028bb;color:#ddd9d1;border-bottom:1px solid #819a9d}
+@media(max-width:700px){.play-tools{gap:4px}.play-tools button{padding:8px;font-size:12px}.speaker-tab{font-size:14px;padding:8px 20px}}
