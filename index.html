@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja"><head><meta name="robots" content="noindex,nofollow,noarchive"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#83dcea"><meta name="description" content="ふたりで出かける、二泊三日の夏。全１０章と３つの結末を収録した、夏のノベルゲーム。"><title>かえらずの夏 — Summer's End</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%2383dcea'/%3E%3Cpath d='M12 8h16v24H12z' fill='%23fff8df'/%3E%3Ccircle cx='20' cy='17' r='6' fill='%23ffe268'/%3E%3Cpath d='M16 27h8' stroke='%23244756' stroke-width='2'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=release-01"><link rel="stylesheet" href="booklet.css?v=release-01"><link rel="stylesheet" href="editorial-ui.css?v=release-01"></head>
+<body><main id="app">
+<section id="title-screen" class="screen title-screen" aria-label="タイトル画面">
+ <div class="title-art" id="title-art"></div><div class="title-wash"></div>
+ <header class="title-header"><button class="icon-button" id="title-settings" aria-label="設定">⚙</button></header>
+ <div class="title-copy"><h1 class="title-logo"><img src="assets/kaerazu-user-logo.svg" alt="かえらずの夏 — Summer's End" width="1664" height="1125"></h1>
+ <nav class="title-menu" aria-label="メインメニュー"><button id="start" class="primary"><span class="menu-no">01</span>はじめから<span class="arrow">↗</span></button><button id="continue"><span class="menu-no">02</span>つづきから<span class="arrow">→</span></button><button id="chapters"><span class="menu-no">03</span>旅のしおり<span class="arrow">→</span></button></nav></div>
+ 
+ <p class="title-notice">非公式二次創作／生成AI使用<br>会場頒布パンフレット掲載作品</p>
+ <footer class="title-footer"><button id="about">この作品について・注意事項</button><span class="edition"></span></footer>
+</section>
+<section id="game-screen" class="screen game-screen" hidden aria-label="ノベルゲーム">
+ <div class="scene-bg" id="scene-bg"></div><div class="scene-shade"></div>
+ <header class="game-header"><div class="location-chip"><span id="day-label">DAY 01</span><span id="place-label">村へ向かうバス</span></div><button id="game-menu" class="round-button" aria-label="メニューを開く">☰</button></header>
+ <div id="cinematic" class="cinematic" hidden aria-hidden="true"><div id="camera-plane" class="camera-plane"><div id="camera-image" class="camera-image"></div><img id="camera-placeholder" class="camera-placeholder" alt="" hidden></div><div class="cinematic-shade"></div></div>
+ <div id="story-card" class="story-card" hidden><span id="story-card-title"></span><strong id="story-card-text"></strong></div>
+ <aside id="water-map" hidden aria-label="川と沢から田へ届く水の経路"><img src="assets/water-route-memo-v2.png" alt="川は取水口から村の田へ。別の沢は小さな田とため池へ分かれ、ため池は水門と専用水路で村の田につながる。"></aside>
+ <aside id="rice-sign" hidden aria-label="おかわりさま"><img class="rice-mascot" src="assets/okawarisama-v1.png" alt="しゃもじを抱えた、笑顔の米粒のおかわりさま"></aside>
+ <div id="actors" class="actors" aria-hidden="true"></div>
+ <div class="scene-heading" id="scene-heading"></div>
+ <section class="dialogue-wrap" id="dialogue-wrap" aria-label="台詞"><div class="speaker-tab" id="speaker">大輔</div><button id="dialogue" class="dialogue-box" aria-label="文章を進める"><span id="line-text"></span><span class="next-mark" aria-hidden="true">▽</span></button>
+ <nav class="play-tools" aria-label="ゲーム操作"><button id="backlog">履歴</button><button id="notes">手がかり</button><button id="skip" aria-pressed="false">既読SKIP</button><button id="auto" aria-pressed="false">AUTO</button><button id="save">セーブ</button><button id="load">ロード</button><button id="hide-ui">画面を隠す</button><button id="game-settings" aria-label="設定">設定</button><span id="line-count"></span></nav></section>
+ <button id="show-ui" class="round-button show-ui" hidden>表示を戻す</button>
+ <div id="choices" class="choices" hidden></div>
+</section>
+<div id="scene-transition" class="scene-transition" hidden role="status" aria-live="polite"><div class="transition-ticket"><span id="transition-day">DAY 01</span><p id="transition-caption"></p><strong id="transition-place"></strong><div class="transition-rule" aria-hidden="true"></div></div></div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><div><span class="eyebrow">TRAVEL NOTE</span><h2 id="modal-title"></h2></div><button id="close-modal" class="round-button" aria-label="閉じる">×</button></div><div id="modal-content"></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+</main><script src="story.js?v=release-01"></script><script src="assets.js?v=release-01"></script><script src="app.js?v=release-01"></script></body></html>
