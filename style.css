@@ -67,7 +67,23 @@
 .game-screen .actors[data-count="3"] .actor{flex-basis:33.333%;width:33.333%}
 @media(max-width:700px){.game-screen .actors{inset:18% -5% 0}.game-screen .actor{flex-basis:50%;width:50%}.game-screen .actor img{height:calc(180% * var(--portrait-scale,1))}.game-screen .actors[data-count="3"]{left:-12%;right:-12%}.game-screen .actors[data-count="3"] .actor img{height:calc(155% * var(--portrait-scale,1))}}
 @media(max-height:500px){.game-screen .actors{top:10%}.game-screen .actor img{height:calc(200% * var(--portrait-scale,1))}}
-.game-screen .actors{clip-path:inset(0 0 28% 0)}
+/* The entire group fades together, including shadows and speaker highlights. */
+.game-screen .actors{
+ isolation:isolate;
+ --portrait-mask:linear-gradient(to bottom,#000 var(--portrait-start,60%),transparent var(--portrait-end,73%));
+ -webkit-mask-image:var(--portrait-mask);
+ mask-image:var(--portrait-mask);
+}
+.game-screen:has(#show-ui:not([hidden])) .actors{
+ -webkit-mask-image:none;mask-image:none;
+}
+.game-screen .actor{transition:filter .18s ease-out}
+.game-screen .actor.inactive{filter:brightness(.65) saturate(.53)}
+.game-screen .actor.active{z-index:1}
+.game-screen .actor.active img{
+ filter:drop-shadow(0 0 1.5px #fffe) drop-shadow(0 0 4px var(--actor-color,#fff));
+}
+@media(prefers-reduced-motion:reduce){.game-screen .actor{transition:none}}
 
 /* Tabletop sign insert: readable object, advanced at the reader's pace. */
 #rice-sign[hidden]{display:none}
