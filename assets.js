@@ -5,20 +5,43 @@ window.GAME_ASSETS={
  sakaki:{name:'榊',color:'#bac2d3',images:{neutral:'assets/characters/sakaki_kaerazu001.png'}},
  chie:{name:'千枝',color:'#d8c7de',images:{neutral:'assets/characters/chie_kaerazu001.png'}},
   daisuke:{name:'大輔',color:'#83dcea',images:{
-  "neutral": "assets/characters/daisuke_kaerazu001.png",
-  "proud": "assets/characters/daisuke_02_proud.png",
-  "laugh": "assets/characters/daisuke_03_laugh.png",
-  "pout": "assets/characters/daisuke_04_pout.png",
-  "surprised": "assets/characters/daisuke_05_surprised.png",
-  "worried": "assets/characters/daisuke_06_worried.png",
-  "serious": "assets/characters/daisuke_07_serious.png",
-  "shout": "assets/characters/daisuke_08_shout.png",
-  "blush": "assets/characters/daisuke_09_blush.png",
-  "smile": "assets/characters/daisuke_10_smile.png",
-  "flustered": "assets/characters/daisuke_11_flustered.png"
+   "neutral": "assets/characters/daisuke_01_neutral.png",
+   "proud": "assets/characters/daisuke_02_proud.png",
+   "laugh": "assets/characters/daisuke_03_laugh.png",
+   "pout": "assets/characters/daisuke_04_pout.png",
+   "pout_2": "assets/characters/daisuke_04_pout_2.png",
+   "surprised": "assets/characters/daisuke_05_surprised.png",
+   "worried": "assets/characters/daisuke_06_worried.png",
+   "serious": "assets/characters/daisuke_07_serious.png",
+   "shout": "assets/characters/daisuke_08_shout.png",
+   "blush": "assets/characters/daisuke_09_blush.png",
+   "smile": "assets/characters/daisuke_10_smile.png",
+   "flustered": "assets/characters/daisuke_11_flustered.png"
 }},
-  takeru:{name:'タケル',color:'#ffe268',images:{neutral:'assets/characters/takeru_kaerazu001.png'}},
-  npc:{name:'凪',color:'#b8dfc7',images:{neutral:'assets/characters/nagi_kaerazu001.png'}}
+  takeru:{name:'タケル',color:'#ffe268',images:{
+   "neutral": "assets/characters/takeru_01_neutral.png",
+   "flat": "assets/characters/takeru_02_flat.png",
+   "tease": "assets/characters/takeru_03_tease.png",
+   "laugh": "assets/characters/takeru_04_laugh.png",
+   "surprised": "assets/characters/takeru_05_surprised.png",
+   "worried": "assets/characters/takeru_06_worried.png",
+   "serious": "assets/characters/takeru_07_serious.png",
+   "blush": "assets/characters/takeru_09_blush.png",
+   "flustered": "assets/characters/takeru_10_flustered.png",
+   "blush_flat": "assets/characters/takeru_11_blush_flat.png"
+}},
+  npc:{name:'凪',color:'#b8dfc7',images:{
+   "neutral": "assets/characters/nagi_01_neutral.png",
+   "smile": "assets/characters/nagi_02_smile.png",
+   "laugh": "assets/characters/nagi_03_laugh.png",
+   "deadpan": "assets/characters/nagi_04_deadpan.png",
+   "surprised": "assets/characters/nagi_05_surprised.png",
+   "worried": "assets/characters/nagi_06_worried.png",
+   "desperate": "assets/characters/nagi_07_desperate.png",
+   "tearful": "assets/characters/nagi_08_tearful.png",
+   "cry": "assets/characters/nagi_09_cry.png",
+   "relieved": "assets/characters/nagi_10_relieved.png"
+}}
  },
- expressions:{proud:'得意げ',pout:'不満・ジト目',worried:'困惑',shout:'怒り・叫び',flustered:'照れ・焦り',flat:'真顔',neutral:'通常',smile:'微笑み',laugh:'笑顔',puzzled:'困り顔',surprised:'驚き',blush:'照れ',serious:'真剣',angry:'怒り'}
+ expressions:{deadpan:'呆れ',desperate:'必死・叫び',tearful:'泣きそう',cry:'泣き顔',relieved:'泣き笑い',tease:'からかい',blush_flat:'照れ・真顔',proud:'得意げ',pout:'不満',pout_2:'呆れ',worried:'心配',shout:'叫び',flustered:'赤面・動揺',flat:'真顔',neutral:'通常',smile:'微笑み',laugh:'笑顔',puzzled:'困り顔',surprised:'驚き',blush:'照れ',serious:'真剣',angry:'怒り'}
 };
