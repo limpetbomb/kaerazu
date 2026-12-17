@@ -28,7 +28,26 @@ function splitPages(text){
  if(page)pages.push(page);return pages.length?pages:[''];
 }
 function shotAt(){for(let i=index;i>=0;i--){const n=STORY[chapter][i];if(n.cinematic){if(n.cinematic.still==='npcArrival')return null;return {key:chapter+':'+i,shot:n.cinematic};}if(n.speaker||n.scene||n.choice||n.card||n.end||n.jump||n.nextChapter)return null;}return null;}
-function showTextPage(){typeText(textPages[textPage]||'');saveAuto();}
+// 文字送り、ページ送り、全文表示のすべてで、表示済みの本文から表情を決める。
+let facePageStart=0;
+function updateFace(visibleText){
+ const line=STORY[chapter][index];
+ if(!line?.faceCues) return;
+ const shown=facePageStart+visibleText.length;
+ let face=line.expressions.daisuke;
+ for(const cue of line.faceCues){
+  if(cue.offset>=shown)break;
+  face=cue.face;
+ }
+ if(stage.expressions.daisuke===face)return;
+ stage.expressions.daisuke=face;
+ renderActors(line.character);
+}
+function showTextPage(){
+ facePageStart=textPages.slice(0,textPage).join('').length;
+ typeText(textPages[textPage]||'');
+ saveAuto();
+}
 function stopCinematic(){activeShot=null;if(cameraAnimation){cameraAnimation.onfinish=null;cameraAnimation.cancel();cameraAnimation=null}panBusy=false;$('cinematic').hidden=true;$('game-screen').classList.remove('cinematic-mode');$('dialogue').classList.remove('pan-running')}
 function stillPath(key){return customArt['still:'+key]||A.stills[key]?.src||null}
 function updateCinematicImage(shot){
@@ -94,7 +113,7 @@ function transitionScene(n,record){
  const overlay=$('scene-transition');overlay.classList.toggle('night',!!n.night);$('transition-day').textContent=n.day||'DAY 01';$('transition-caption').textContent=n.transition?.caption||'次の場所へ';$('transition-place').textContent=n.place;
  overlay.hidden=false;if(n.transition?.cue==='bus')sceneSound('bus');
  // 背景だけを幕の裏で切り替え、台詞とAUTOは幕が退いてから再開する。
- transitionTimers.push(setTimeout(()=>{applyNode(n);syncStage();$('dialogue-wrap').hidden=true;$('scene-heading').classList.remove('visible')},500));
+ transitionTimers.push(setTimeout(()=>{applyNode(n);syncStage();prepareFaces();$('dialogue-wrap').hidden=true;$('scene-heading').classList.remove('visible')},500));
  transitionTimers.push(setTimeout(()=>{transitionTimers=[];transitioning=false;overlay.hidden=true;$('game-screen').inert=false;$('dialogue-wrap').hidden=false;present(record,true);$('dialogue').focus({preventScroll:true})},1800));
 }
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2600)}
@@ -102,9 +121,30 @@ function clickSound(){if(!prefs.sound)return;try{audio??=new (window.AudioContex
 function cancelAuto(){clearTimeout(autoTimer);autoTimer=0}
 function stopTimers(){cancelAnimationFrame(raf);cancelAuto();clearTimeout(skipTimer);typing=false}
 function scheduleAuto(){cancelAuto();if(auto&&playing&&!typing&&!transitioning&&!$('modal').open&&!$('dialogue-wrap').hidden&&!document.hidden&&!STORY[chapter][index]?.choice&&!STORY[chapter][index]?.end)autoTimer=setTimeout(next,Math.max(STORY[chapter][index]?.duration||0,prefs.autoDelay*1000+Array.from(currentText).length*30))}
-function showAll(){cancelAnimationFrame(raf);typing=false;$('line-text').textContent=currentText;$('dialogue').setAttribute('aria-label',currentText+'　次の文章へ');scheduleAuto()}
-function typeText(text){cancelAnimationFrame(raf);currentText=text;$('line-text').textContent='';$('dialogue').setAttribute('aria-label',text+'　次の文章へ');$('dialogue').scrollTop=0;const chars=Array.from(text);if(!prefs.speed||matchMedia('(prefers-reduced-motion: reduce)').matches){showAll();return}typing=true;const start=performance.now();function frame(t){const n=Math.floor((t-start)/prefs.speed);$('line-text').textContent=chars.slice(0,n).join('');if(n>=chars.length){typing=false;scheduleAuto()}else raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
+function showAll(){cancelAnimationFrame(raf);typing=false;$('line-text').textContent=currentText;updateFace(currentText);$('dialogue').setAttribute('aria-label',currentText+'　次の文章へ');scheduleAuto()}
+function typeText(text){cancelAnimationFrame(raf);currentText=text;updateFace('');$('line-text').textContent='';$('dialogue').setAttribute('aria-label',text+'　次の文章へ');$('dialogue').scrollTop=0;const chars=Array.from(text);if(!prefs.speed||matchMedia('(prefers-reduced-motion: reduce)').matches){showAll();return}typing=true;const start=performance.now();function frame(t){const n=Math.floor((t-start)/prefs.speed);const visible=chars.slice(0,n).join('');$('line-text').textContent=visible;updateFace(visible);if(n>=chars.length){typing=false;scheduleAuto()}else raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
 function portraitPath(id,exp){return customArt[id+':'+exp]||A.characters[id]?.images[exp]||customArt[id+':neutral']||A.characters[id]?.images.neutral||`assets/characters/${id}-${exp}.svg`}
+// 先の数行で必要な差分だけ、低優先度で読み込む。
+const warmFaces=new Map();
+function prepareFaces(){
+ const wanted=new Set(),lines=STORY[chapter];
+ for(let j=index;j<Math.min(lines.length,index+14);j++){
+  const line=lines[j];
+  if(line.actors?.includes('daisuke')){
+   wanted.add(line.expressions.daisuke);
+   for(const cue of line.faceCues||[])wanted.add(cue.face);
+  }
+  if(line.choice||line.jump||line.nextChapter||wanted.size>=4)break;
+ }
+ for(const face of warmFaces.keys())if(!wanted.has(face))warmFaces.delete(face);
+ for(const face of wanted){
+  if(warmFaces.has(face))continue;
+  const img=new Image();
+  img.fetchPriority='low';
+  img.src=portraitPath('daisuke',face);
+  warmFaces.set(face,img);
+ }
+}
 function renderActors(active=null){
  const host=$('actors');let visible=stage.actors.slice(0,3);
  if(!stage.castDirected&&active&&!visible.includes(active))visible=[...visible.slice(1),active];
@@ -139,7 +179,7 @@ function present(record=true,skipTransition=false){
   break;
  }
  if(!n){throw new Error('Missing end node '+chapter)}
- applyNode(n);syncStage(n.character);
+ applyNode(n);syncStage(n.character);prepareFaces();
  $('water-map').hidden=!n.waterMap;$('game-screen').classList.toggle('water-map-mode',!!n.waterMap);
  $('rice-sign').hidden=!n.tableSign;
  const screen=$('game-screen');screen.classList.toggle('table-sign-mode',!!n.tableSign);screen.classList.toggle('horror-mode',n.mood==='horror');screen.classList.toggle('ghost-tale-mode',n.mood==='horror'&&n.speaker==='婆さん');screen.classList.toggle('silent-shot',!!n.silent);screen.classList.toggle('document-mode',!!n.document);

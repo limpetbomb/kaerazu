@@ -4,9 +4,21 @@ window.GAME_ASSETS={
  characters:{
  sakaki:{name:'榊',color:'#bac2d3',images:{neutral:'assets/characters/sakaki_kaerazu001.png'}},
  chie:{name:'千枝',color:'#d8c7de',images:{neutral:'assets/characters/chie_kaerazu001.png'}},
-  daisuke:{name:'大輔',color:'#83dcea',images:{neutral:'assets/characters/daisuke_kaerazu001.png'}},
+  daisuke:{name:'大輔',color:'#83dcea',images:{
+  "neutral": "assets/characters/daisuke_kaerazu001.png",
+  "proud": "assets/characters/daisuke_02_proud.png",
+  "laugh": "assets/characters/daisuke_03_laugh.png",
+  "pout": "assets/characters/daisuke_04_pout.png",
+  "surprised": "assets/characters/daisuke_05_surprised.png",
+  "worried": "assets/characters/daisuke_06_worried.png",
+  "serious": "assets/characters/daisuke_07_serious.png",
+  "shout": "assets/characters/daisuke_08_shout.png",
+  "blush": "assets/characters/daisuke_09_blush.png",
+  "smile": "assets/characters/daisuke_10_smile.png",
+  "flustered": "assets/characters/daisuke_11_flustered.png"
+}},
   takeru:{name:'タケル',color:'#ffe268',images:{neutral:'assets/characters/takeru_kaerazu001.png'}},
   npc:{name:'凪',color:'#b8dfc7',images:{neutral:'assets/characters/nagi_kaerazu001.png'}}
  },
- expressions:{flat:'真顔',neutral:'通常',smile:'微笑み',laugh:'笑顔',puzzled:'困り顔',surprised:'驚き',blush:'照れ',serious:'真剣',angry:'怒り'}
+ expressions:{proud:'得意げ',pout:'不満・ジト目',worried:'困惑',shout:'怒り・叫び',flustered:'照れ・焦り',flat:'真顔',neutral:'通常',smile:'微笑み',laugh:'笑顔',puzzled:'困り顔',surprised:'驚き',blush:'照れ',serious:'真剣',angry:'怒り'}
 };
