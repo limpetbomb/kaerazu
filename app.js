@@ -91,10 +91,13 @@ function sceneSound(cue){
 }
 function transitionScene(n,record){
  stopTimers();cancelTransition();transitioning=true;$('game-screen').inert=true;
+ // 幕が透けている間に前の場面の人物を見せない。
+ clearActors();
+ $('dialogue-wrap').hidden=true;
  const overlay=$('scene-transition');overlay.classList.toggle('night',!!n.night);$('transition-day').textContent=n.day||'DAY 01';$('transition-caption').textContent=n.transition?.caption||'次の場所へ';$('transition-place').textContent=n.place;
  overlay.hidden=false;if(n.transition?.cue==='bus')sceneSound('bus');
  // 背景だけを幕の裏で切り替え、台詞とAUTOは幕が退いてから再開する。
- transitionTimers.push(setTimeout(()=>{applyNode(n);syncStage();$('dialogue-wrap').hidden=true;$('scene-heading').classList.remove('visible')},500));
+ transitionTimers.push(setTimeout(()=>{applyNode(n);syncStage(null,false);$('scene-heading').classList.remove('visible')},500));
  transitionTimers.push(setTimeout(()=>{transitionTimers=[];transitioning=false;overlay.hidden=true;$('game-screen').inert=false;$('dialogue-wrap').hidden=false;present(record,true);$('dialogue').focus({preventScroll:true})},1800));
 }
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2600)}
@@ -111,7 +114,8 @@ function alignPortraitFade(){
  const bounds=host.getBoundingClientRect(), box=panel.getBoundingClientRect();
  if(!bounds.height||!box.height)return;
  const end=Math.max(0,Math.min(bounds.height,box.top-bounds.top));
- const length=Math.min(end*.21,Math.max(36,Math.min(118,bounds.height*.15)));
+ // 台詞欄に接する最後の8〜16pxだけ透過させる。
+ const length=Math.min(end,Math.max(8,Math.min(16,bounds.height*.018)));
  host.style.setProperty('--portrait-end',end+'px');
  host.style.setProperty('--portrait-start',(end-length)+'px');
 }
@@ -121,6 +125,12 @@ if(typeof ResizeObserver!=='undefined'){
  window.addEventListener('resize',alignPortraitFade);
 }else if(window.addEventListener){
  window.addEventListener('resize',alignPortraitFade);
+}
+function clearActors(){
+ const host=$('actors');
+ host.replaceChildren();
+ host.dataset.count='0';
+ host.classList.remove('stumble');
 }
 function renderActors(active=null){
  const host=$('actors');let visible=stage.actors.slice(0,3);
@@ -140,7 +150,19 @@ function renderActors(active=null){
   if(!same){box.append(img);host.append(box);}
  });
 }
-function syncStage(active){$('game-screen').classList.toggle('eyes-closed',stage.vision==='closed');$('game-screen').classList.toggle('eyes-waking',stage.vision==='waking');$('game-screen').classList.toggle('lights-out',stage.place==='客室・消灯後');$('game-screen').classList.toggle('neutral-backdrop',['dark','light'].includes(stage.bg));$('scene-bg').style.backgroundImage=`url("${A.backgrounds[stage.bg]}")`;$('game-screen').classList.toggle('night',stage.night);$('place-label').textContent=stage.place;$('day-label').textContent=stage.day;renderActors(active)}
+function syncStage(active,showActors){
+ const screen=$('game-screen');
+ screen.classList.toggle('eyes-closed',stage.vision==='closed');
+ screen.classList.toggle('eyes-waking',stage.vision==='waking');
+ screen.classList.toggle('lights-out',stage.place==='客室・消灯後');
+ screen.classList.toggle('neutral-backdrop',['dark','light'].includes(stage.bg));
+ $('scene-bg').style.backgroundImage=`url("${A.backgrounds[stage.bg]}")`;
+ screen.classList.toggle('night',stage.night);
+ $('place-label').textContent=stage.place;
+ $('day-label').textContent=stage.day;
+ if(showActors)renderActors(active);
+ else clearActors();
+}
 function applyNode(n){if(n.stageUpdate)Object.assign(stage,n.stageUpdate);if(n.exitActor)stage.actors=stage.actors.filter(id=>id!==n.exitActor);if(n.pair){for(const id of ['daisuke','takeru'])if(!stage.actors.includes(id))stage.actors.push(id);}if(n.scene){stage={...stage,vision:n.vision||null,bg:n.bg,place:n.place,day:n.day||'DAY 01',night:!!n.night,actors:n.actors||[],expressions:{}}}if(n.actors)stage.actors=[...n.actors];stage.castDirected=!!n.castDirected;if(n.expressions)Object.assign(stage.expressions,n.expressions);if(n.character){if(!n.castDirected&&!stage.actors.includes(n.character))stage.actors.push(n.character);stage.expressions[n.character]=n.expression||'neutral'} }
 function snapshot(){return{version:VERSION,chapter,index,textPage,trail:[...trail],time:Date.now(),stage:clone(stage),notes:clone(notes)}}
 function validSave(s){return s&&s.version===VERSION&&Object.hasOwn(STORY,s.chapter)&&Number.isInteger(s.index)&&s.index>=0&&s.index<STORY[s.chapter].length&&Array.isArray(s.trail)&&s.trail.length<=1000&&s.trail.every(i=>Number.isInteger(i)&&i>=0&&i<STORY[s.chapter].length)}
@@ -158,7 +180,9 @@ function present(record=true,skipTransition=false){
   break;
  }
  if(!n){throw new Error('Missing end node '+chapter)}
- applyNode(n);syncStage(n.character);
+ // パンやスチル中も台本上の配役は更新し、通常の表示に戻った行で立ち絵を描く。
+ const shot=shotAt();
+ applyNode(n);syncStage(n.character,!shot);
  $('water-map').hidden=!n.waterMap;$('game-screen').classList.toggle('water-map-mode',!!n.waterMap);
  $('rice-sign').hidden=!n.tableSign;
  const screen=$('game-screen');screen.classList.toggle('table-sign-mode',!!n.tableSign);screen.classList.toggle('horror-mode',n.mood==='horror');screen.classList.toggle('ghost-tale-mode',n.mood==='horror'&&n.speaker==='婆さん');screen.classList.toggle('silent-shot',!!n.silent);screen.classList.toggle('document-mode',!!n.document);
@@ -172,7 +196,7 @@ function present(record=true,skipTransition=false){
  if(n.end||n.choice)stopCinematic();
  if(n.end){currentText=n.text;showAll();auto=false;stopSkip();$('auto').setAttribute('aria-pressed','false');endScene();return}
  if(n.choice){stopSkip();currentText=n.text;showAll();$('choices').hidden=false;n.options.forEach((o,k)=>{const b=document.createElement('button');b.textContent=o.text;b.onclick=()=>choose(k);$('choices').append(b)});return}
- const shot=shotAt();if(shot){if(activeShot!==shot.key){cinematic(shot.shot);activeShot=shot.key}}else stopCinematic();
+ if(shot){if(activeShot!==shot.key){cinematic(shot.shot);activeShot=shot.key}}else stopCinematic();
  textPages=n.mood==='horror'&&n.speaker==='婆さん'?(n.text||'').split(/\n\s*\n/).filter(Boolean).flatMap(splitPages):splitPages(n.text||'');showTextPage();
  if(n.card){currentText=n.text||'';showAll()}
  if(skip){if(!wasSeen||n.reveal||n.card||n.silent){stopSkip()}else{showAll();finishPan();skipTimer=setTimeout(next,90)}}
