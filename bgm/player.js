@@ -3,7 +3,7 @@ window.KaerazuMusic=(()=>{
  // 章の途中からのロード・分岐・既読スキップでも現在位置だけで復元できるようにする。
  const cues={
   ch01:[[0,"Daily"],[33,"Summer"],[72,"Inn"]],
-  ch02:[[0,"Summer"],[79,"Otogi3"],[180,"Summer"],[271,null],[309,"Summer"],[322,null],[330,"Spirit"],[331,null]],
+  ch02:[[0,"Summer"],[79,"Furubanashi"],[180,"Summer"],[271,null],[309,"Summer"],[322,null],[330,"Spirit"],[331,null]],
   ch03:[[0,"Inn"],[35,"Sleep"],[52,null],[67,"Sleep"],[101,null],[109,"Inn"],[148,null],[181,"Sleep"],[207,null]],
   ch04:[[0,"Inn"],[19,null],[36,"Ominous"],[88,"Festival"],[97,null],[125,"Spirit"],[138,null],[166,"Ominous"]],
   ch05:[[0,"Ominous"],[21,"Suspense7"],[161,null],[206,"Spirit"]],
@@ -21,8 +21,8 @@ window.KaerazuMusic=(()=>{
   return name;
  }
  // 元音源ごとのラウドネス差を補正。怪談や緊張の場面はさらに少し抑える。
- const packed=new Set(["Daily","Inn","Spirit","Sleep","Festival"]);
- const trim={Daily:0.63,Inn:1.68,Spirit:0.74,Sleep:0.84,Festival:0.61,Summer:.46,Nostalgic:.48,Otogi3:.36,Recollection:.68,Ominous:.70,Suspense7:.43,Tatari:.42};
+ const packed=new Set(["Daily","Inn","Spirit","Sleep","Festival","Furubanashi"]);
+ const trim={Daily:0.63,Inn:1.68,Spirit:0.74,Sleep:0.84,Festival:0.61,Summer:.46,Nostalgic:.48,Furubanashi:.46,Recollection:.68,Ominous:.70,Suspense7:.43,Tatari:.42};
  const files=name=>name==='Summer'?'bgm/Summer.mp3':'bgm/PerituneMaterial_'+name+'_loop.mp3';
  let context=null,active=null,request=null,wanted=null,volume=0,hidden=document.hidden;
  const retiring=new Set();

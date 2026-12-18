@@ -4,6 +4,8 @@ OpenTracks（旧DOVA-SYNDROME）
 https://opentracks.com/bgm/detail/353
 温泉街の夕べ　作曲：のる
 https://opentracks.com/bgm/detail/22368
+古話 -フルバナシ-　作曲：MAKOOTO（ゲーム用にループ編集）
+https://opentracks.com/bgm/detail/11691
 霊能力　作曲：ゆうり(Yuli Audio Craft)
 https://opentracks.com/bgm/detail/23123
 おやすみの時間　作曲：蒲鉾さちこ
@@ -16,15 +18,17 @@ https://opentracks.com/help/articles/game_trpg/
 夏 / Summer　作曲：わつぃ　原曲：ガレトコ（ゲーム用にループ編集）
 https://garetoco.com/ja/material/96/
 
-以下の6曲
+以下の5曲
 Music © PeriTune (https://peritune.com/)
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 配布元のループ版を使用し、再生時に音量とフェードを調整しています。Ominous は M4A から MP3 に変換しました。
 
 Nostalgic  https://peritune.com/blog/2016/02/11/nostalgic/
-Otogi3  https://peritune.com/blog/2019/11/01/otogi3/
 Recollection  https://peritune.com/blog/2022/05/03/recollection/
 Ominous  https://peritune.com/blog/2016/06/03/ominous/
 Suspense7  https://peritune.com/blog/2016/08/11/suspense7/
 Tatari  https://peritune.com/blog/2021/03/06/tatari/
+
+旧版の音源が残っている場合　Otogi3 © PeriTune（CC BY 4.0）
+https://peritune.com/blog/2019/11/01/otogi3/
