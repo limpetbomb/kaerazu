@@ -2,18 +2,18 @@
 window.KaerazuMusic=(()=>{
  // 章の途中からのロード・分岐・既読スキップでも現在位置だけで復元できるようにする。
  const cues={
-  ch01:[[0,'Summer']],
-  ch02:[[0,'Summer'],[79,'Otogi3'],[271,null],[309,'Summer'],[322,null],[330,'Tatari'],[331,null]],
-  ch03:[[0,'Summer'],[49,null],[67,'Recollection'],[101,null],[109,'Summer'],[181,'Recollection'],[207,null]],
-  ch04:[[0,'Otogi3'],[19,null],[36,'Ominous'],[88,'Otogi3'],[93,null],[166,'Ominous']],
-  ch05:[[0,'Ominous'],[21,'Suspense7'],[161,null],[206,'Ominous']],
-  ch06:[[0,'Ominous'],[68,'Suspense7'],[131,null],[178,'Ominous']],
-  ch07:[[0,'Ominous'],[75,null],[101,'Ominous'],[144,null],[147,'Suspense7']],
-  ch08:[[0,'Suspense7'],[36,null],[42,'Suspense7'],[83,'Ominous'],[132,'Suspense7']],
-  ch09:[[0,'Suspense7'],[68,null],[86,'Recollection']],
-  ch10:[[0,'Nostalgic'],[52,null],[64,'Recollection'],[97,'Nostalgic']],
-  end01:[[0,'Ominous'],[22,'Tatari'],[27,null]],
-  end02:[[0,null],[9,'Otogi3'],[46,'Nostalgic'],[67,null],[69,'Ominous']]
+  ch01:[[0,"Daily"],[33,"Summer"],[72,"Inn"]],
+  ch02:[[0,"Summer"],[79,"Otogi3"],[180,"Summer"],[271,null],[309,"Summer"],[322,null],[330,"Spirit"],[331,null]],
+  ch03:[[0,"Inn"],[35,"Sleep"],[52,null],[67,"Sleep"],[101,null],[109,"Inn"],[148,null],[181,"Sleep"],[207,null]],
+  ch04:[[0,"Inn"],[19,null],[36,"Ominous"],[88,"Festival"],[97,null],[125,"Spirit"],[138,null],[166,"Ominous"]],
+  ch05:[[0,"Ominous"],[21,"Suspense7"],[161,null],[206,"Spirit"]],
+  ch06:[[0,"Ominous"],[68,"Suspense7"],[131,null],[178,"Ominous"]],
+  ch07:[[0,"Ominous"],[75,null],[101,"Ominous"],[144,null],[147,"Spirit"]],
+  ch08:[[0,"Suspense7"],[36,null],[42,"Suspense7"],[83,"Ominous"],[132,"Suspense7"]],
+  ch09:[[0,"Suspense7"],[68,null],[86,"Recollection"]],
+  ch10:[[0,"Nostalgic"],[52,null],[64,"Sleep"],[97,"Nostalgic"]],
+  end01:[[0,"Spirit"],[22,"Tatari"],[27,null]],
+  end02:[[0,"Festival"],[25,null],[46,"Nostalgic"],[67,null],[69,"Spirit"]]
  };
  function trackAt(chapter,index){
   let name=null;
@@ -21,11 +21,16 @@ window.KaerazuMusic=(()=>{
   return name;
  }
  // 元音源ごとのラウドネス差を補正。怪談や緊張の場面はさらに少し抑える。
- const trim={Summer:.46,Nostalgic:.48,Otogi3:.36,Recollection:.68,Ominous:.70,Suspense7:.43,Tatari:.42};
+ const packed=new Set(["Daily","Inn","Spirit","Sleep","Festival"]);
+ const trim={Daily:0.63,Inn:1.68,Spirit:0.74,Sleep:0.84,Festival:0.61,Summer:.46,Nostalgic:.48,Otogi3:.36,Recollection:.68,Ominous:.70,Suspense7:.43,Tatari:.42};
  const files=name=>name==='Summer'?'bgm/Summer.mp3':'bgm/PerituneMaterial_'+name+'_loop.mp3';
  let context=null,active=null,request=null,wanted=null,volume=0,hidden=document.hidden;
  const retiring=new Set();
- const level=name=>trim[name]*volume/100;
+ function level(name){
+  const scale=trim[name],v=volume/100;
+  // 小音量の原曲も、スライダーの上端まで滑らかに調整できるようにする。
+  return scale<=1||v<=.4 ? scale*v : .4*scale+(1-.4*scale)*(v-.4)/.6;
+ }
  const Context=window.AudioContext||window.webkitAudioContext;
  const local=window.location?.protocol==='file:'||!Context;
  function fade(item,target,seconds){
@@ -52,6 +57,7 @@ window.KaerazuMusic=(()=>{
   if(item.clip){
    cancelAnimationFrame(item.frame);
    item.clip.pause();item.clip.removeAttribute('src');item.clip.load();
+   if(item.blobUrl)URL.revokeObjectURL(item.blobUrl);
   }else{
    item.source.onended=null;
    try{item.source.stop()}catch{}
@@ -82,23 +88,55 @@ window.KaerazuMusic=(()=>{
   if(context)context.suspend().catch(()=>{});
   active?.clip?.pause();
  }
- function playFile(name){
+ function playFile(name,blobUrl){
   // ファイルを直接開いた場合は fetch のローカル制限を受けない音声要素を使う。
-  const clip=new Audio(files(name));
-  const item={clip,name};
+  const clip=new Audio(blobUrl||files(name));
+  const item={clip,name,blobUrl};
   active=item;
   clip.loop=true;clip.volume=0;
   clip.onerror=()=>{if(active===item){active=null;wanted=null;dispose(item)}};
   fade(item,level(name),1.5);
   if(!hidden)resume();
  }
+ // 読み込み元の要素ごとにデータを受け取る。中止した曲を後から再生しない。
+ function readScore(name,signal){
+  return new Promise((resolve,reject)=>{
+   const tag=document.createElement('script');
+   const cleanup=()=>{
+    signal.removeEventListener('abort',cancel);
+    tag.receiveTrack=tag.onload=tag.onerror=null;
+    tag.remove();
+   };
+   const cancel=()=>{cleanup();reject(new Error('BGM load cancelled'))};
+   tag.receiveTrack=encoded=>{
+    cleanup();
+    try{
+     const raw=atob(encoded),data=new Uint8Array(raw.length);
+     for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i);
+     resolve(data.buffer);
+    }catch(error){reject(error)}
+   };
+   tag.onerror=tag.onload=()=>{cleanup();reject(new Error('BGM data missing: '+name))};
+   signal.addEventListener('abort',cancel,{once:true});
+   tag.src='bgm/score/'+name+'.js?v=1';
+   document.head.append(tag);
+  });
+ }
+ async function readAudio(name,signal){
+  if(packed.has(name))return readScore(name,signal);
+  const result=await fetch(files(name),{signal});
+  if(!result.ok)throw new Error('BGM '+result.status);
+  return result.arrayBuffer();
+ }
  async function load(name){
   const job=new AbortController();
   request=job;
   try{
-   const result=await fetch(files(name),{signal:job.signal});
-   if(!result.ok)throw new Error('BGM '+result.status);
-   const data=await result.arrayBuffer();
+   const data=await readAudio(name,job.signal);
+   if(!Context&&request===job){
+    playFile(name,URL.createObjectURL(new Blob([data],{type:'audio/mpeg'})));
+    return;
+   }
    if(request!==job)return;
    const buffer=await context.decodeAudioData(data);
    if(request!==job)return;
@@ -122,10 +160,11 @@ window.KaerazuMusic=(()=>{
   }
   wanted=name;
   if(request){request.abort();request=null}
-  retire(!volume ? 0.07 : name ? 1.25 : 0.45);
+  retire(!volume ? 0.07 : name ? 1.25 : active?.name==='Sleep' ? 0.18 : 0.45);
   if(!name)return;
   try{
-   if(local){if(window.Audio)playFile(name);return}
+   if(local&&!packed.has(name)){if(window.Audio)playFile(name);return}
+   if(!Context){if(window.Audio)load(name);return}
    context??=new Context();
    if(hidden)pause(true);else resume();
    load(name);
