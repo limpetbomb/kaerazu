@@ -2,9 +2,9 @@
 window.KaerazuMusic=(()=>{
  // 章の途中からのロード・分岐・既読スキップでも現在位置だけで復元できるようにする。
  const cues={
-  ch01:[[0,'Nostalgic']],
-  ch02:[[0,'Nostalgic'],[79,'Otogi3'],[271,null],[309,'Nostalgic'],[322,null],[330,'Tatari'],[331,null]],
-  ch03:[[0,'Nostalgic'],[49,null],[67,'Recollection'],[101,null],[109,'Nostalgic'],[181,'Recollection'],[207,null]],
+  ch01:[[0,'Summer']],
+  ch02:[[0,'Summer'],[79,'Otogi3'],[271,null],[309,'Summer'],[322,null],[330,'Tatari'],[331,null]],
+  ch03:[[0,'Summer'],[49,null],[67,'Recollection'],[101,null],[109,'Summer'],[181,'Recollection'],[207,null]],
   ch04:[[0,'Otogi3'],[19,null],[36,'Ominous'],[88,'Otogi3'],[93,null],[166,'Ominous']],
   ch05:[[0,'Ominous'],[21,'Suspense7'],[161,null],[206,'Ominous']],
   ch06:[[0,'Ominous'],[68,'Suspense7'],[131,null],[178,'Ominous']],
@@ -21,8 +21,8 @@ window.KaerazuMusic=(()=>{
   return name;
  }
  // 元音源ごとのラウドネス差を補正。怪談や緊張の場面はさらに少し抑える。
- const trim={Nostalgic:.48,Otogi3:.36,Recollection:.68,Ominous:.70,Suspense7:.43,Tatari:.42};
- const files=name=>'bgm/PerituneMaterial_'+name+'_loop.mp3';
+ const trim={Summer:.46,Nostalgic:.48,Otogi3:.36,Recollection:.68,Ominous:.70,Suspense7:.43,Tatari:.42};
+ const files=name=>name==='Summer'?'bgm/Summer.mp3':'bgm/PerituneMaterial_'+name+'_loop.mp3';
  let context=null,active=null,request=null,wanted=null,volume=0,hidden=document.hidden;
  const retiring=new Set();
  const level=name=>trim[name]*volume/100;
