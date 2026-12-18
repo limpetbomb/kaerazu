@@ -6,9 +6,20 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(KEY+':'+key))??fallback}catch{return fallback}};
 let warnedStorage=false;
 const write=(key,value)=>{try{localStorage.setItem(KEY+':'+key,JSON.stringify(value));return true}catch{if(!warnedStorage){toast('保存できませんでした。ブラウザの保存設定をご確認ください。');warnedStorage=true}return false}};
-let prefs={speed:30,size:21,autoDelay:2.5,sound:false,sceneSound:true,...read('prefs',{})};
+let prefs={speed:30,size:21,autoDelay:2.5,sound:false,sceneSound:true,bgm:true,bgmVolume:12,...read('prefs',{})};
 if(!read('reading-ui-v1',false)){if(prefs.size===23)prefs.size=21;write('prefs',prefs);write('reading-ui-v1',true)}
 prefs.speed=Math.max(0,Math.min(80,Number(prefs.speed)||0));prefs.size=Math.max(18,Math.min(32,Number(prefs.size)||23));prefs.autoDelay=Math.max(1,Math.min(7,Number(prefs.autoDelay)||2.5));
+// 従来のスマホ表示は「設定値 - 3px」で下限18px。旧初期値だけ新しい標準へ移す。
+const smallScreen=matchMedia('(max-width: 700px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse)');
+const previousMobileSize=prefs.size===21?16:Math.max(18,prefs.size-3);
+prefs.mobileSize=Number.isFinite(prefs.mobileSize)?Math.max(14,Math.min(29,prefs.mobileSize)):previousMobileSize;
+prefs.bgmVolume=Number.isFinite(prefs.bgmVolume)?Math.max(0,Math.min(100,prefs.bgmVolume)):12;
+function syncMusic(){
+ const music=window.KaerazuMusic;
+ if(!music)return;
+ const name=playing?music.trackAt(chapter,index):null;
+ music.set(name,prefs.bgm?prefs.bgmVolume:0);
+}
 let chapter='ch01',index=0,trail=[],playing=false,auto=false,typing=false,raf=0,autoTimer=0,toastTimer=0,headingTimer=0,currentText='',customArt={},db=null,audio=null;
 let stage={bg:'village',place:'村へ向かうバス',day:'DAY 01',night:false,actors:[],expressions:{}};
 let notes=[],modalCloseAction=null;
@@ -90,6 +101,7 @@ function sceneSound(cue){
  }catch{}
 }
 function transitionScene(n,record){
+ syncMusic();
  stopTimers();cancelTransition();transitioning=true;$('game-screen').inert=true;
  // 幕が透けている間に前の場面の人物を見せない。
  clearActors();
@@ -181,6 +193,7 @@ function present(record=true,skipTransition=false){
  }
  if(!n){throw new Error('Missing end node '+chapter)}
  // パンやスチル中も台本上の配役は更新し、通常の表示に戻った行で立ち絵を描く。
+ syncMusic();
  const shot=shotAt();
  applyNode(n);syncStage(n.character,!shot);
  $('water-map').hidden=!n.waterMap;$('game-screen').classList.toggle('water-map-mode',!!n.waterMap);
@@ -205,18 +218,44 @@ function start(ch='ch01'){if(!Object.hasOwn(STORY,ch))return;cancelTransition();
 function next(){if(transitioning||!playing||$('modal').open||$('dialogue-wrap').hidden)return;if(typing){showAll();return}if(STORY[chapter][index]?.choice)return;if(STORY[chapter][index]?.end){endScene();return}clickSound();if(textPage+1<textPages.length){textPage++;showTextPage();if(skip){showAll();skipTimer=setTimeout(next,90)}return}index++;present()}
 function choose(k){if(transitioning)return false;const n=STORY[chapter][index];if(!n?.choice||!Number.isInteger(k)||!n.options[k])return false;const o=n.options[k];clickSound();if(o.chapter){moveTo(o.chapter);return true}const dest=STORY[chapter].findIndex(v=>v.label===o.target);if(dest<0)return false;index=dest;present();$('dialogue').focus({preventScroll:true});return true}
 function restore(s){if(!validSave(s)){toast('このデータは読み込めませんでした。');return false}cancelTransition();closeModal(false);stopTimers();chapter=s.chapter;index=s.index;trail=[...s.trail];notes=Array.isArray(s.notes)?s.notes:[];stage=s.stage&&A.backgrounds[s.stage.bg]?clone(s.stage):{bg:'village',place:'',day:'DAY 01',night:false,actors:[],expressions:{}};stopSkip();playing=true;auto=false;$('auto').setAttribute('aria-pressed','false');$('title-screen').hidden=true;$('game-screen').hidden=false;showUi();present(false,true);if(!STORY[chapter][index]?.choice&&!STORY[chapter][index]?.end){textPage=Math.max(0,Math.min(Number(s.textPage)||0,textPages.length-1));showTextPage()}return true}
-function toTitle(){stopSkip();cancelTransition();stopTimers();auto=false;playing=false;closeModal(false);$('game-screen').hidden=true;$('title-screen').hidden=false;$('continue').disabled=!validSave(read('auto',null));$('start').focus({preventScroll:true})}
+function toTitle(){stopSkip();cancelTransition();stopTimers();auto=false;playing=false;syncMusic();closeModal(false);$('game-screen').hidden=true;$('title-screen').hidden=false;$('continue').disabled=!validSave(read('auto',null));$('start').focus({preventScroll:true})}
 function openModal(title,html){stopSkip();if(typing)showAll();cancelAuto();modalCloseAction=null;$('modal-title').textContent=title;$('modal-content').innerHTML=html;if(!$('modal').open)$('modal').showModal();syncCameraPlayback()}
 function closeModal(resume=true){if($('modal').open)$('modal').close();syncCameraPlayback();if(resume)scheduleAuto();if(modalCloseAction){const fn=modalCloseAction;modalCloseAction=null;fn()}}
 function confirmAction(title,msg,fn){openModal(title,`<p>${escape(msg)}</p><div class="modal-actions"><button class="action-button" id="confirm-yes">進む</button><button class="action-button" id="confirm-no">戻る</button></div>`);$('confirm-yes').onclick=()=>{closeModal(false);fn()};$('confirm-no').onclick=()=>closeModal()}
 function chapters(){const done=read('endings-v3',{});openModal('旅のしおり',`<p class="help">到達した章の冒頭から読み返せます。章を移動すると自動セーブが更新されます。</p>${Object.entries(CHAPTERS).filter(([id,c])=>!c.ending&&(visited[id]||id==='ch01')).map(([id,c])=>`<button class="chapter-card" data-chapter="${id}"><b>${escape(c.subtitle)}　${escape(c.title)}</b><span>${visited[id]?'読書中・読了':'未読'}</span></button>`).join('')}<h3>旅の結末</h3>${['end01','end02','true'].map(id=>`<p>${done[id]?escape(id==='true'?'ふたりぶんの夏休み。':CHAPTERS[id].title):'まだ見ていない結末'}</p>`).join('')}`);document.querySelectorAll('[data-chapter]').forEach(b=>b.onclick=()=>start(b.dataset.chapter))}
-function endScene(){cancelAuto();stopSkip();const n=STORY[chapter][index],id=n.ending||'true',done=read('endings-v3',{});done[id]=true;write('endings-v3',done);openModal('旅のしおり',`<div class="end-card"><p>${id==='true'?'TRUE END':id==='end01'?'END 01':'END 02'}</p><strong>${escape(n.text)}</strong><p>お読みいただき、ありがとうございました。</p></div><p class="help">背景：画像生成／立ち絵：りむこ<br>非公式の二次創作作品です。</p><div class="modal-actions">${id!=='true'?'<button class="action-button" id="end-retry">分岐の直前へ</button>':''}<button class="action-button" id="end-chapters">旅のしおり</button><button class="action-button" id="end-title">タイトルへ</button></div>`);if($('end-retry'))$('end-retry').onclick=()=>{closeModal(false);const ch=id==='end01'?'ch05':'ch04',label=id==='end01'?'B1':'B0';chapter=ch;index=STORY[ch].findIndex(v=>v.label===label);trail=[];notes=[];stage={bg:'entrance',place:'旅館',day:'DAY 02',night:false,actors:[],expressions:{}};for(let j=0;j<index;j++){if(STORY[ch][j].scene)applyNode(STORY[ch][j]);if(STORY[ch][j].note)notes.push(STORY[ch][j].note)}present()};$('end-chapters').onclick=chapters;$('end-title').onclick=toTitle}
+function endScene(){cancelAuto();stopSkip();const n=STORY[chapter][index],id=n.ending||'true',done=read('endings-v3',{});done[id]=true;write('endings-v3',done);openModal('旅のしおり',`<div class="end-card"><p>${id==='true'?'TRUE END':id==='end01'?'END 01':'END 02'}</p><strong>${escape(n.text)}</strong><p>お読みいただき、ありがとうございました。</p></div><p class="help">背景：画像生成／立ち絵：りむこ<br>BGM：PeriTune（CC BY 4.0）<br>非公式の二次創作作品です。</p><div class="modal-actions">${id!=='true'?'<button class="action-button" id="end-retry">分岐の直前へ</button>':''}<button class="action-button" id="end-chapters">旅のしおり</button><button class="action-button" id="end-title">タイトルへ</button></div>`);if($('end-retry'))$('end-retry').onclick=()=>{closeModal(false);const ch=id==='end01'?'ch05':'ch04',label=id==='end01'?'B1':'B0';chapter=ch;index=STORY[ch].findIndex(v=>v.label===label);trail=[];notes=[];stage={bg:'entrance',place:'旅館',day:'DAY 02',night:false,actors:[],expressions:{}};for(let j=0;j<index;j++){if(STORY[ch][j].scene)applyNode(STORY[ch][j]);if(STORY[ch][j].note)notes.push(STORY[ch][j].note)}present()};$('end-chapters').onclick=chapters;$('end-title').onclick=toTitle}
 function slotScreen(mode){const slots=read('slots',{}),aut=read('auto',null);openModal(mode==='save'?'思い出を残す':'旅の続きを開く',`<p class="help">セーブはこのブラウザに保存されます。自動セーブは文章が進むたびに更新されます。</p><div class="save-grid">${(mode==='load'?['auto',1,2,3,4,5,6]:[1,2,3,4,5,6]).map(k=>{const s=k==='auto'?aut:slots[k],ok=validSave(s);return `<button class="save-card" data-slot="${k}" ${mode==='load'&&!ok?'disabled':''}><b>${k==='auto'?'AUTO SAVE':'SLOT '+String(k).padStart(2,'0')}</b><span>${ok?escape(CHAPTERS[s.chapter].title):'まだ記録がありません'}</span><small>${ok?new Date(s.time).toLocaleString('ja-JP')+' · '+(s.index+1)+'ページ':''}</small></button>`}).join('')}</div>`);document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const k=b.dataset.slot;if(mode==='load'){const s=k==='auto'?read('auto',null):read('slots',{})[k];if(validSave(s)&&playing)confirmAction('この記録を開きますか？','現在の場面から、選んだセーブの場面へ移動します。',()=>restore(s));else restore(s)}else{const commit=()=>{const all=read('slots',{});all[k]=snapshot();if(write('slots',all)){toast('SLOT '+k+' にセーブしました');slotScreen('save')}};if(validSave(read('slots',{})[k]))confirmAction('記録を上書きしますか？','SLOT '+k+' の記録を、現在の場面に更新します。',commit);else commit()}})}
 function backlog(){const entries=trail.map(i=>STORY[chapter][i]).filter(n=>n.text&&!n.end);openModal('旅のことば',entries.length?entries.map(n=>`<div class="log-entry"><b>${escape(n.speaker||'旅の記録')}</b><p>${escape(n.text)}</p></div>`).join(''):'<p>まだ履歴はありません。</p>');$('modal').scrollTop=$('modal').scrollHeight}
 function showUi(){$('dialogue-wrap').hidden=false;$('game-header')?.classList.remove('hidden');$('show-ui').hidden=true;if(playing)scheduleAuto()}
 function hideUi(){if(typing)showAll();cancelAuto();$('dialogue-wrap').hidden=true;$('show-ui').hidden=false}
-function applyPrefs(){document.documentElement.style.setProperty('--text-size',prefs.size+'px');write('prefs',prefs)}
-function settings(){openModal('旅の設定',`<label class="setting">文字の速さ <input id="text-speed" type="range" min="0" max="80" step="5" value="${80-prefs.speed}" aria-label="文字の速さ"></label><label class="setting">文字の大きさ <input id="text-size" type="range" min="18" max="32" value="${prefs.size}" aria-label="文字の大きさ"></label><label class="setting">AUTOの待ち時間 <input id="auto-delay" type="range" min="1" max="7" step=".5" value="${prefs.autoDelay}" aria-label="AUTOの待ち時間"></label><label class="setting">場面転換の効果音 <input id="scene-sound-toggle" type="checkbox" ${prefs.sceneSound?'checked':''} aria-label="場面転換の効果音"></label><label class="setting">操作音 <input id="sound-toggle" type="checkbox" ${prefs.sound?'checked':''} aria-label="操作音"></label><p class="help">クリック・Enter・Space：進む（表示中は全文表示）<br>L：履歴 ／ S：セーブ ／ A：AUTO ／ H：画面を隠す ／ Esc：メニュー<br>文字の速さを右端にすると、すぐ全文を表示します。BGM・ボイスは未収録です。</p>`);$('text-speed').oninput=e=>{prefs.speed=80-Number(e.target.value);applyPrefs()};$('text-size').oninput=e=>{prefs.size=Number(e.target.value);applyPrefs()};$('auto-delay').oninput=e=>{prefs.autoDelay=Number(e.target.value);applyPrefs()};$('scene-sound-toggle').onchange=e=>{prefs.sceneSound=e.target.checked;applyPrefs();if(!prefs.sceneSound)stopSceneSound()};$('sound-toggle').onchange=e=>{prefs.sound=e.target.checked;applyPrefs();clickSound()};}
+function syncReadingSize(){
+ const mobile=smallScreen.matches;
+ const size=mobile?prefs.mobileSize:prefs.size;
+ document.documentElement.style.setProperty('--text-size',size+'px');
+ const slider=$('text-size');
+ if(slider){
+  slider.min=mobile?14:18;
+  slider.max=mobile?29:32;
+  slider.value=size;
+  $('size-value').textContent=size+'px';
+ }
+}
+function applyPrefs(){syncReadingSize();write('prefs',prefs)}
+if(smallScreen.addEventListener)smallScreen.addEventListener('change',syncReadingSize);
+else smallScreen.addListener?.(syncReadingSize);
+function settings(){openModal('旅の設定',`<label class="setting">文字の速さ <input id="text-speed" type="range" min="0" max="80" step="5" value="${80-prefs.speed}" aria-label="文字の速さ"></label><label class="setting"><span>文字の大きさ <small id="size-value"></small></span><input id="text-size" type="range" step="1" aria-label="文字の大きさ"></label><label class="setting">AUTOの待ち時間 <input id="auto-delay" type="range" min="1" max="7" step=".5" value="${prefs.autoDelay}" aria-label="AUTOの待ち時間"></label><label class="setting">BGM <input id="bgm-toggle" type="checkbox" ${prefs.bgm?'checked':''} aria-label="BGM"></label><label class="setting"><span>BGM音量 <small id="bgm-value">${prefs.bgmVolume}%</small></span><input id="bgm-volume" type="range" min="0" max="100" step="1" value="${prefs.bgmVolume}" aria-label="BGM音量"></label><label class="setting">場面転換の効果音 <input id="scene-sound-toggle" type="checkbox" ${prefs.sceneSound?'checked':''} aria-label="場面転換の効果音"></label><label class="setting">操作音 <input id="sound-toggle" type="checkbox" ${prefs.sound?'checked':''} aria-label="操作音"></label><p class="help">クリック・Enter・Space：進む（表示中は全文表示）<br>L：履歴 ／ S：セーブ ／ A：AUTO ／ H：画面を隠す ／ Esc：メニュー<br>文字の速さを右端にすると、すぐ全文を表示します。<br>BGMは本編で流れます。ボイスは未収録です。</p>`);syncReadingSize();$('text-speed').oninput=e=>{prefs.speed=80-Number(e.target.value);applyPrefs()};$('text-size').oninput=e=>{prefs[smallScreen.matches?'mobileSize':'size']=Number(e.target.value);applyPrefs()};$('auto-delay').oninput=e=>{prefs.autoDelay=Number(e.target.value);applyPrefs()};
+ $('bgm-volume').disabled=!prefs.bgm;
+ $('bgm-toggle').onchange=e=>{
+  prefs.bgm=e.target.checked;
+  $('bgm-volume').disabled=!prefs.bgm;
+  applyPrefs();syncMusic();
+ };
+ $('bgm-volume').oninput=e=>{
+  prefs.bgmVolume=Number(e.target.value);
+  $('bgm-value').textContent=prefs.bgmVolume+'%';
+  applyPrefs();syncMusic();
+ };
+ $('scene-sound-toggle').onchange=e=>{prefs.sceneSound=e.target.checked;applyPrefs();if(!prefs.sceneSound)stopSceneSound()};$('sound-toggle').onchange=e=>{prefs.sound=e.target.checked;applyPrefs();clickSound()};}
 function menu(){openModal('ひと休み',`<div class="modal-actions"><button class="action-button" id="menu-resume">ゲームに戻る</button><button class="action-button" id="menu-chapters">旅のしおり</button><button class="action-button" id="menu-settings">設定</button><button class="action-button" id="menu-title">タイトルへ</button></div>`);$('menu-resume').onclick=()=>closeModal();$('menu-chapters').onclick=chapters;$('menu-settings').onclick=settings;$('menu-title').onclick=()=>confirmAction('タイトルへ戻りますか？','現在の場面は自動セーブされています。',toTitle)}
 function about(){openModal('この作品について',`<article class="work-notice">
 <p><b>かえらずの夏</b><br><span lang="en">Summer's End</span><br>全１０章／３つのエンディング</p>
@@ -231,7 +270,10 @@ function about(){openModal('この作品について',`<article class="work-noti
 <h3>URLのお取り扱いについて</h3>
 <p>このURLは、会場でパンフレットを受け取ってくださった方に向けてご案内しています。</p>
 <p><strong>URL・QRコードの第三者への共有、SNSやWebサイトへの掲載、転載はお控えください。</strong>パンフレットの写真を公開する場合も、URL・QRコードが写らないようお願いいたします。</p>
-<p>ゲーム内の画像・音声・文章・プログラムなどの抽出、再配布、およびゲーム一式の転載・ミラー公開はお控えください。</p>
+<p>下記のBGMを除き、ゲーム内の画像・音声・文章・プログラムなどの抽出、再配布、およびゲーム一式の転載・ミラー公開はお控えください。</p>
+<h3>音楽</h3>
+<p>BGM © <a href="https://peritune.com/" target="_blank" rel="noopener noreferrer">PeriTune</a> ／ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br><a href="https://peritune.com/blog/2016/02/11/nostalgic/" target="_blank" rel="noopener noreferrer">Nostalgic</a> ／ <a href="https://peritune.com/blog/2019/11/01/otogi3/" target="_blank" rel="noopener noreferrer">Otogi3</a> ／ <a href="https://peritune.com/blog/2022/05/03/recollection/" target="_blank" rel="noopener noreferrer">Recollection</a> ／ <a href="https://peritune.com/blog/2016/06/03/ominous/" target="_blank" rel="noopener noreferrer">Ominous</a> ／ <a href="https://peritune.com/blog/2016/08/11/suspense7/" target="_blank" rel="noopener noreferrer">Suspense7</a> ／ <a href="https://peritune.com/blog/2021/03/06/tatari/" target="_blank" rel="noopener noreferrer">Tatari</a></p>
+<p>配布元のループ版を使用し、再生時に音量とフェードを調整しています。Ominous は M4A から MP3 に変換しました。 BGMには上記のライセンスが適用されます。</p>
 <h3>内容に関するご注意</h3>
 <p>本作には、閉鎖的な村の慣習、怪談、拘束、死や水難に関する描写など、不穏な内容を含みます。苦手な方はプレイをお控えください。実在の人物・地域・団体・風習を描写、批判する意図はありません。</p>
 <h3>動作・公開について</h3>
