@@ -39,7 +39,12 @@ function splitPages(text){
  if(page)pages.push(page);return pages.length?pages:[''];
 }
 function shotAt(){for(let i=index;i>=0;i--){const n=STORY[chapter][i];if(n.cinematic){if(n.cinematic.still==='npcArrival')return null;return {key:chapter+':'+i,shot:n.cinematic};}if(n.speaker||n.scene||n.choice||n.card||n.end||n.jump||n.nextChapter)return null;}return null;}
-function showTextPage(){typeText(textPages[textPage]||'');saveAuto();}
+function showTextPage(){
+ const line=textPages[textPage]||'';
+ if(STORY[chapter][index].shutter){currentText=line;showAll()}
+ else typeText(line);
+ saveAuto();
+}
 function stopCinematic(){activeShot=null;if(cameraAnimation){cameraAnimation.onfinish=null;cameraAnimation.cancel();cameraAnimation=null}panBusy=false;$('cinematic').hidden=true;$('game-screen').classList.remove('cinematic-mode');$('dialogue').classList.remove('pan-running')}
 function stillPath(key){return customArt['still:'+key]||A.stills[key]?.src||null}
 function updateCinematicImage(shot){
@@ -69,8 +74,65 @@ function finishPan(){if(cameraAnimation&&panBusy)cameraAnimation.finish()}
 function syncCameraPlayback(){if(!cameraAnimation)return;if(document.hidden||$('modal').open)cameraAnimation.pause();else if(panBusy)cameraAnimation.play()}
 
 let transitioning=false,transitionTimers=[],sceneSources=[];
+// Each print belongs to a story line. Loading that line restores the print
+// without triggering the shutter again or adding steps to existing saves.
+const prints={
+ friends:{src:'assets/day01-photo.png',alt:'旅館の前で驚く大輔と、笑っているタケルと凪。'},
+ festival:{src:'assets/mizuokuri-photo.png',alt:'川辺で白い茶碗を手に、白い祭り装束の女の子が笑っている。'}
+};
+const warmed=new Map();
+function warmPhoto(key){
+ if(warmed.has(key))return;
+ const img=new Image();
+ img.src=prints[key].src;
+ warmed.set(key,img);
+}
+function clearPhoto(){
+ const screen=$('game-screen'),stage=$('photo-stage');
+ stage.hidden=true;
+ stage.dataset.print='';
+ for(const name of ['photo-mode','snapshot','expose','group-pose'])screen.classList.remove(name);
+}
+function alignPhoto(){
+ const surface=$('photo-stage'),wrap=$('dialogue-wrap');
+ if(surface.hidden||surface.dataset.snapshot==='yes')return;
+ const bottom=wrap.hidden?0:Math.max(0,$('game-screen').getBoundingClientRect().bottom-wrap.getBoundingClientRect().top);
+ surface.style.setProperty('--photo-bottom',bottom+'px');
+}
+function presentPhoto(n,play){
+ const screen=$('game-screen'),surface=$('photo-stage'),print=$('photo-print');
+ if(n.preloadPhoto)warmPhoto(n.preloadPhoto);
+ if(!n.photo){
+  if(!surface.hidden)clearPhoto();
+  screen.classList.toggle('group-pose',!!n.groupPose);
+  return;
+ }
+ screen.classList.remove('group-pose');
+ const live=!!n.shutter&&play;
+ screen.classList.add('photo-mode');
+ screen.classList.toggle('snapshot',!!n.shutter);
+ screen.classList.toggle('expose',live);
+ if(surface.dataset.print!==n.photo){
+  const photo=prints[n.photo];
+  surface.dataset.print=n.photo;
+  print.alt=photo.alt;
+  print.src=photo.src;
+ }
+ surface.dataset.snapshot=n.shutter?'yes':'no';
+ surface.hidden=false;
+ alignPhoto();
+ if(live)sceneSound('shutter');
+}
+// Keep reading possible even if a picture is missing from an upload.
+$('photo-print').onerror=()=>{
+ const n=STORY[chapter]?.[index];
+ if(!playing||!n?.photo||$('photo-stage').hidden)return;
+ clearPhoto();
+ renderActors(n.character);
+};
+
 function stopSceneSound(){sceneSources.forEach(s=>{try{s.stop()}catch{}});sceneSources=[]}
-function cancelTransition(){stopCinematic();transitionTimers.forEach(clearTimeout);transitionTimers=[];stopSceneSound();transitioning=false;$('scene-transition').hidden=true;$('game-screen').inert=false}
+function cancelTransition(){clearPhoto();stopCinematic();transitionTimers.forEach(clearTimeout);transitionTimers=[];stopSceneSound();transitioning=false;$('scene-transition').hidden=true;$('game-screen').inert=false}
 function sceneSound(cue){
  if(!prefs.sceneSound||!cue)return;
  try{
@@ -90,7 +152,8 @@ function sceneSound(cue){
    source.connect(filter);filter.connect(volume);volume.connect(audio.destination);source.start(now+at);source.stop(now+at+duration);sceneSources.push(source);
    source.onended=()=>{source.disconnect();filter.disconnect();volume.disconnect();sceneSources=sceneSources.filter(v=>v!==source)};
   }
-  if(cue==='impact'){noise(.01,.14,.13,160)}else if(cue==='water'){noise(.01,1.5,.07,800)}else if(cue==='bell'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=1700;g.gain.setValueAtTime(.07,now);g.gain.exponentialRampToValueAtTime(.0001,now+.8);o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+.8);sceneSources.push(o)}else if(cue==='bus'){noise(.04,.9,.19,1900,'highpass');noise(.85,.18,.13,240)}
+  if(cue==='shutter'){noise(0,.062,.20,3200,'highpass');noise(.022,.085,.12,1250);noise(.108,.073,.14,2200,'highpass');noise(.12,.11,.09,780)}
+  else if(cue==='impact'){noise(.01,.14,.13,160)}else if(cue==='water'){noise(.01,1.5,.07,800)}else if(cue==='bell'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=1700;g.gain.setValueAtTime(.07,now);g.gain.exponentialRampToValueAtTime(.0001,now+.8);o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+.8);sceneSources.push(o)}else if(cue==='bus'){noise(.04,.9,.19,1900,'highpass');noise(.85,.18,.13,240)}
   else if(cue==='windchime'){
    [[.04,2400,.035],[.48,2850,.022]].forEach(([at,hz,level])=>{
     [1,2.76,4.1].forEach((ratio,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=now+at,d=1.6-i*.3;o.type='sine';o.frequency.value=hz*ratio;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level/(1+i*3),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d);sceneSources.push(o);o.onended=()=>{o.disconnect();g.disconnect();sceneSources=sceneSources.filter(v=>v!==o)}});
@@ -122,6 +185,7 @@ function typeText(text){cancelAnimationFrame(raf);currentText=text;$('line-text'
 function portraitPath(id,exp){return customArt[id+':'+exp]||A.characters[id]?.images[exp]||customArt[id+':neutral']||A.characters[id]?.images.neutral||`assets/characters/${id}-${exp}.svg`}
 // Anchor the portrait fade to the text panel, excluding the floating name tab.
 function alignPortraitFade(){
+ alignPhoto();
  const host=$('actors'), panel=$('dialogue');
  const bounds=host.getBoundingClientRect(), box=panel.getBoundingClientRect();
  if(!bounds.height||!box.height)return;
@@ -195,7 +259,7 @@ function present(record=true,skipTransition=false){
  // パンやスチル中も台本上の配役は更新し、通常の表示に戻った行で立ち絵を描く。
  syncMusic();
  const shot=shotAt();
- applyNode(n);syncStage(n.character,!shot);
+ applyNode(n);syncStage(n.character,!shot&&!n.photo);
  $('water-map').hidden=!n.waterMap;$('game-screen').classList.toggle('water-map-mode',!!n.waterMap);
  $('rice-sign').hidden=!n.tableSign;
  const screen=$('game-screen');screen.classList.toggle('table-sign-mode',!!n.tableSign);screen.classList.toggle('horror-mode',n.mood==='horror');screen.classList.toggle('ghost-tale-mode',n.mood==='horror'&&n.speaker==='婆さん');screen.classList.toggle('silent-shot',!!n.silent);screen.classList.toggle('document-mode',!!n.document);
@@ -204,6 +268,8 @@ function present(record=true,skipTransition=false){
  $('line-count').textContent=(index+1)+' / '+STORY[chapter].length;
  if(record&&trail.at(-1)!==index)trail.push(index);
  const wasSeen=!!seen[chapter+':'+index];seen[chapter+':'+index]=true;write('seen-v75',seen);saveAuto();
+ const fast=skip&&wasSeen;
+ presentPhoto(n,record&&!fast);
  if(n.cue)sceneSound(n.cue);
  $('actors').classList.toggle('stumble',!!n.effect);
  if(n.end||n.choice)stopCinematic();
@@ -226,8 +292,8 @@ function chapters(){const done=read('endings-v3',{});openModal('旅のしおり'
 function endScene(){cancelAuto();stopSkip();const n=STORY[chapter][index],id=n.ending||'true',done=read('endings-v3',{});done[id]=true;write('endings-v3',done);openModal('旅のしおり',`<div class="end-card"><p>${id==='true'?'TRUE END':id==='end01'?'END 01':'END 02'}</p><strong>${escape(n.text)}</strong><p>お読みいただき、ありがとうございました。</p></div><p class="help">背景：画像生成／立ち絵：りむこ<br>BGM：OpenTracks（旧DOVA-SYNDROME）／わつぃ（原曲：ガレトコ）／PeriTune（CC BY 4.0）<br>非公式の二次創作作品です。</p><div class="modal-actions">${id!=='true'?'<button class="action-button" id="end-retry">分岐の直前へ</button>':''}<button class="action-button" id="end-chapters">旅のしおり</button><button class="action-button" id="end-title">タイトルへ</button></div>`);if($('end-retry'))$('end-retry').onclick=()=>{closeModal(false);const ch=id==='end01'?'ch05':'ch04',label=id==='end01'?'B1':'B0';chapter=ch;index=STORY[ch].findIndex(v=>v.label===label);trail=[];notes=[];stage={bg:'entrance',place:'旅館',day:'DAY 02',night:false,actors:[],expressions:{}};for(let j=0;j<index;j++){if(STORY[ch][j].scene)applyNode(STORY[ch][j]);if(STORY[ch][j].note)notes.push(STORY[ch][j].note)}present()};$('end-chapters').onclick=chapters;$('end-title').onclick=toTitle}
 function slotScreen(mode){const slots=read('slots',{}),aut=read('auto',null);openModal(mode==='save'?'思い出を残す':'旅の続きを開く',`<p class="help">セーブはこのブラウザに保存されます。自動セーブは文章が進むたびに更新されます。</p><div class="save-grid">${(mode==='load'?['auto',1,2,3,4,5,6]:[1,2,3,4,5,6]).map(k=>{const s=k==='auto'?aut:slots[k],ok=validSave(s);return `<button class="save-card" data-slot="${k}" ${mode==='load'&&!ok?'disabled':''}><b>${k==='auto'?'AUTO SAVE':'SLOT '+String(k).padStart(2,'0')}</b><span>${ok?escape(CHAPTERS[s.chapter].title):'まだ記録がありません'}</span><small>${ok?new Date(s.time).toLocaleString('ja-JP')+' · '+(s.index+1)+'ページ':''}</small></button>`}).join('')}</div>`);document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const k=b.dataset.slot;if(mode==='load'){const s=k==='auto'?read('auto',null):read('slots',{})[k];if(validSave(s)&&playing)confirmAction('この記録を開きますか？','現在の場面から、選んだセーブの場面へ移動します。',()=>restore(s));else restore(s)}else{const commit=()=>{const all=read('slots',{});all[k]=snapshot();if(write('slots',all)){toast('SLOT '+k+' にセーブしました');slotScreen('save')}};if(validSave(read('slots',{})[k]))confirmAction('記録を上書きしますか？','SLOT '+k+' の記録を、現在の場面に更新します。',commit);else commit()}})}
 function backlog(){const entries=trail.map(i=>STORY[chapter][i]).filter(n=>n.text&&!n.end);openModal('旅のことば',entries.length?entries.map(n=>`<div class="log-entry"><b>${escape(n.speaker||'旅の記録')}</b><p>${escape(n.text)}</p></div>`).join(''):'<p>まだ履歴はありません。</p>');$('modal').scrollTop=$('modal').scrollHeight}
-function showUi(){$('dialogue-wrap').hidden=false;$('game-header')?.classList.remove('hidden');$('show-ui').hidden=true;if(playing)scheduleAuto()}
-function hideUi(){if(typing)showAll();cancelAuto();$('dialogue-wrap').hidden=true;$('show-ui').hidden=false}
+function showUi(){$('dialogue-wrap').hidden=false;alignPhoto();$('game-header')?.classList.remove('hidden');$('show-ui').hidden=true;if(playing)scheduleAuto()}
+function hideUi(){if(typing)showAll();cancelAuto();$('dialogue-wrap').hidden=true;$('show-ui').hidden=false;alignPhoto()}
 function syncReadingSize(){
  const mobile=smallScreen.matches;
  const size=mobile?prefs.mobileSize:prefs.size;

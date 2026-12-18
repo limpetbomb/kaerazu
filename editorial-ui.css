@@ -47,3 +47,45 @@ dialog{padding:34px 40px 40px;border:0;box-shadow:0 16px 70px #052c4933;backgrou
  .choices button{padding:16px 20px}
 }
 @media(max-height:500px){.modal-head{min-height:85px}.game-screen:not(.cinematic-mode):not(.ghost-tale-mode) .dialogue-box{padding-top:18px}.play-tools{padding-top:12px}}
+
+/* Travel prints. Keep the full paper inside the space above the text. */
+.game-screen .actors[data-count="3"] .actor{transition:filter .18s ease-out,translate .38s ease-out}
+.group-pose .actor:first-child{translate:min(5vw,108px) 0}
+.group-pose .actor:last-child{translate:max(-108px,-5vw) 0}
+@media(max-width:700px){
+ .group-pose .actor:first-child{translate:2vw 0}
+ .group-pose .actor:last-child{translate:-2vw 0}
+}
+.photo-mode .scene-heading{visibility:hidden}
+#photo-stage{position:absolute;inset:0;z-index:2;pointer-events:none;background:rgba(5,27,46,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.photo-area{position:absolute;inset:72px 3% var(--photo-bottom,36%) 3%;display:grid;place-items:center}
+#photo-print{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 16px #071b3480);user-select:none}
+.photo-area{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#photo-stage[data-print=festival] #photo-print{width:98%;height:94%;transform:rotate(-1deg)}
+#photo-stage[data-print=friends] #photo-print{width:90%;height:90%;transform:rotate(-4deg)}
+@media(max-height:500px){
+ .photo-area{top:3px}
+ .photo-mode .location-chip{visibility:hidden}
+}
+.photo-mode:has(#show-ui:not([hidden])) .photo-area{inset:5% 3%}
+.photo-mode:has(#show-ui:not([hidden])) .game-header{visibility:hidden}
+.snapshot #photo-stage{background:#e5f2f6 var(--ui-marble) 56% 56%/cover;z-index:4}
+.snapshot .photo-area{inset:3% 2% max(68px,9%)}
+.snapshot #photo-stage[data-print=friends] #photo-print{width:86%;height:90%;transform:rotate(-6deg)}
+.snapshot .game-header,.snapshot .play-tools{visibility:hidden}
+.snapshot .dialogue-wrap{inset:0;max-width:none;max-height:none;margin:0;z-index:5}
+#game-screen.snapshot #dialogue{position:absolute;inset:0;height:100%;max-height:none;min-height:0;padding:0;border:0;box-shadow:none;background:transparent;overflow:hidden}
+#game-screen.snapshot #dialogue:before,#game-screen.snapshot #dialogue:after{display:none}
+.snapshot #line-text{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:min(18px,var(--text-size));line-height:1.5;white-space:nowrap;padding:9px 15px;letter-spacing:.08em;background:#fcfcfaf2;color:#162c34;box-shadow:3px 3px 0 #d8ff53}
+#game-screen.snapshot .next-mark{bottom:max(23px,env(safe-area-inset-bottom));right:5%;color:#162c34}
+@media(prefers-reduced-motion:no-preference){
+ .photo-mode:not(.snapshot) #photo-print{animation:print-arrive .48s ease-out both}
+ .expose #photo-stage::after{position:absolute;content:"";inset:0;background:white;animation:print-flash .28s ease-out both}
+ .expose #photo-stage[data-print=friends] #photo-print{animation:print-land .58s cubic-bezier(.16,.8,.24,1) both}
+ .expose #line-text{animation:print-caption .25s .38s both}
+}
+@keyframes print-arrive{from{opacity:0;translate:0 8px;scale:.97}to{opacity:1;translate:0;scale:1}}
+@keyframes print-land{from{transform:translateY(5%) rotate(0deg) scale(.95)}to{transform:translateY(0) rotate(-6deg) scale(1)}}
+@keyframes print-flash{0%,16%{opacity:1}100%{opacity:0}}
+@keyframes print-caption{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.game-screen .actors[data-count="3"] .actor{transition:none}}
