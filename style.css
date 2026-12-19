@@ -34,7 +34,8 @@
 @media(max-width:600px){.cinematic-mode .dialogue-wrap{bottom:12px}.cinematic-mode .dialogue-box{padding:16px 16px 34px;font-size:var(--text-size);line-height:1.8;min-height:180px}.cinematic-shade{background:linear-gradient(transparent 27%,#102d3d66 47%,#102d3df0 100%)}.camera-placeholder{height:80%;bottom:4%}}
 
 .cinematic-mode .dialogue-box:focus-visible{outline:none}.cinematic-mode .dialogue-box:focus-visible .next-mark{outline:1px solid #ffe268;outline-offset:5px;border-radius:2px}
-@media(max-width:700px){.landscape-shot .camera-plane{inset:12% 0 auto;aspect-ratio:16/10}.landscape-shot .cinematic-shade{background:linear-gradient(transparent 30%,#102d3d22 48%,#102d3df0 78%)}}
+/* スマホも風景パンは全面。祠の会話へ切り替わった後も石像を画面内に残す。 */
+@media(max-width:700px) and (orientation:portrait){.game-screen.shrine-focus .scene-bg{background-position:14% 50%}.game-screen.shrine-waterway-focus .scene-bg{background-position:91% 50%}}
 
 .cinematic{animation:picture-reveal .6s ease-out both}@keyframes picture-reveal{from{opacity:0}to{opacity:1}}
 
@@ -214,3 +215,7 @@
  #cinematic.night-close #camera-image{inset:0 0 23%;background-size:contain}
  #game-screen:has(#show-ui:not([hidden])) #cinematic.night-close #camera-image{inset:0}
 }
+
+/* 障子が開くページだけ、凪が小さく右から飛び込む。 */
+@media(prefers-reduced-motion:no-preference){.actor.quick-entrance img{animation:quick-room-entrance .24s cubic-bezier(.18,.7,.16,1) both}}
+@keyframes quick-room-entrance{from{translate:22% 0;opacity:.25}to{translate:0 0;opacity:1}}

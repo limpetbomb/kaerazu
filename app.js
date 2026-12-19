@@ -39,7 +39,18 @@ function splitPages(text){
  if(page)pages.push(page);return pages.length?pages:[''];
 }
 function shotAt(){for(let i=index;i>=0;i--){const n=STORY[chapter][i];if(n.cinematic){if(n.cinematic.still==='npcArrival')return null;return {key:chapter+':'+i,shot:n.cinematic};}if(n.speaker||n.scene||n.choice||n.card||n.end||n.jump||n.nextChapter)return null;}return null;}
-function showTextPage(){
+function showTextPage(advance=false){
+ const node=STORY[chapter][index], entrance=node.pageEntrance;
+ if(entrance&&textPage===0){const upcoming=new Image();upcoming.src=portraitPath(entrance.id,entrance.expressions[entrance.id]||'neutral')}
+ if(entrance&&textPage===1){
+  stage.actors=[...entrance.actors];
+  Object.assign(stage.expressions,entrance.expressions);
+  renderActors();
+  if(advance&&!skip){
+   if(entrance.animate!==false) Array.from($('actors').children).find(box=>box.dataset.character===entrance.id)?.classList.add('quick-entrance');
+   if(entrance.cue) sceneSound(entrance.cue);
+  }
+ }
  const line=textPages[textPage]||'';
  if(STORY[chapter][index].shutter){currentText=line;showAll()}
  else typeText(line);
@@ -60,13 +71,18 @@ function cinematic(shot){
  if(nightClose){$('camera-plane').style.transform='none';$('camera-image').style.backgroundPosition='center';return}
  const plane=$('camera-plane');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const frames=shot.motion==='still'?[{transform:'scale(1)'},{transform:'scale(1)'}]:shot.motion==='up'?[{transform:'translateY(-4%) scale(1.1)'},{transform:'translateY(4%) scale(1.1)'}]:[{transform:'translateX(4%) scale(1.1)',backgroundPosition:'left center'},{transform:'translateX(-4%) scale(1.1)',backgroundPosition:'right center'}];
- // object-position相当の横パンは背景面も移動する。縦長画面でも絵の左右を見せる。
- plane.style.setProperty('--pan-from',shot.motion==='up'?'50% 90%':'0% 50%');plane.style.setProperty('--pan-to',shot.motion==='up'?'50% 10%':'100% 50%');
- if(reduced){plane.style.transform='none';$('camera-image').style.backgroundPosition='center';return}
+ const closeShrine=shot.still==='shrine'&&matchMedia('(max-width:700px) and (orientation:portrait)').matches;
+ const frames=closeShrine?[{transform:'none'},{transform:'none'}]:shot.motion==='still'?[{transform:'scale(1)'},{transform:'scale(1)'}]:shot.motion==='up'?[{transform:'translateY(-4%) scale(1.1)'},{transform:'translateY(4%) scale(1.1)'}]:[{transform:'translateX(4%) scale(1.1)',backgroundPosition:'left center'},{transform:'translateX(-4%) scale(1.1)',backgroundPosition:'right center'}];
+ // 祠は左側の石像から始め、少しだけ右に動かす。像の紹介中に画面外へ流さない。
+ const from=closeShrine?'7% 50%':shot.motion==='still'?'50% 50%':shot.motion==='up'?'50% 90%':'0% 50%';
+ const to=closeShrine?'14% 50%':shot.motion==='still'?'50% 50%':shot.motion==='up'?'50% 10%':'100% 50%';
+ const image=$('camera-image');
+ if(reduced){plane.style.transform='none';image.style.backgroundPosition=closeShrine?to:'center';return}
+ image.style.backgroundPosition=from;
  panBusy=true;$('dialogue').classList.add('pan-running');
  cameraAnimation=plane.animate(frames,{duration:shot.duration||7000,easing:'ease-in-out',fill:'forwards'});
- const imageAnimation=$('camera-image').animate([{backgroundPosition:shot.motion==='still'?'50% 50%':shot.motion==='up'?'50% 90%':'0% 50%'},{backgroundPosition:shot.motion==='still'?'50% 50%':shot.motion==='up'?'50% 10%':'100% 50%'}],{duration:shot.duration||7000,easing:'ease-in-out',fill:'forwards'});
+ const framing=closeShrine?[{backgroundPosition:from,offset:0},{backgroundPosition:from,offset:.24},{backgroundPosition:to,offset:1}]:[{backgroundPosition:from},{backgroundPosition:to}];
+ const imageAnimation=image.animate(framing,{duration:shot.duration||7000,easing:'ease-in-out',fill:'forwards'});
  // 一つのコントローラで、背景位置と全体のカメラをまとめて操作する。
  const main=cameraAnimation;
  cameraAnimation={pause(){main.pause();imageAnimation.pause()},play(){main.play();imageAnimation.play()},finish(){main.finish();imageAnimation.finish()},cancel(){main.cancel();imageAnimation.cancel()},set onfinish(fn){main.onfinish=fn}};
@@ -163,6 +179,7 @@ function sceneSound(cue){
    });
   }
   else if(cue==='slide'){noise(.1,.65,.14,1300);noise(.76,.12,.13,220)}
+  else if(cue==='shojiSlam'){noise(0,.13,.13,1650);noise(.105,.22,.27,245);noise(.11,.09,.11,1450)}
   else {const gravel=cue==='gravel';[.08,.42,.76].forEach(at=>{noise(at,.16,.18,180);noise(at+.015,gravel?.28:.12,gravel?.12:.04,gravel?2500:900)});if(cue==='room'){noise(1.05,.4,.1,1200);noise(1.44,.1,.1,240)}}
  }catch{}
 }
@@ -235,6 +252,8 @@ function syncStage(active,showActors){
  screen.classList.toggle('eyes-waking',stage.vision==='waking');
  screen.classList.toggle('lights-out',stage.place==='客室・消灯後');
  screen.classList.toggle('neutral-backdrop',['dark','light'].includes(stage.bg));
+ screen.classList.toggle('shrine-focus',stage.bg==='shrine'&&stage.place==='おかわりさまの祠');
+ screen.classList.toggle('shrine-waterway-focus',stage.bg==='shrine'&&stage.place==='祠の脇・用水路');
  $('scene-bg').style.backgroundImage=`url("${A.backgrounds[stage.bg]}")`;
  screen.classList.toggle('night',stage.night);
  $('place-label').textContent=stage.place;
@@ -279,12 +298,12 @@ function present(record=true,skipTransition=false){
  if(n.end){currentText=n.text;showAll();auto=false;stopSkip();$('auto').setAttribute('aria-pressed','false');endScene();return}
  if(n.choice){stopSkip();currentText=n.text;showAll();$('choices').hidden=false;n.options.forEach((o,k)=>{const b=document.createElement('button');b.textContent=o.text;b.onclick=()=>choose(k);$('choices').append(b)});return}
  if(shot){if(activeShot!==shot.key){cinematic(shot.shot);activeShot=shot.key}}else stopCinematic();
- textPages=n.mood==='horror'&&n.speaker==='婆さん'?(n.text||'').split(/\n\s*\n/).filter(Boolean).flatMap(splitPages):splitPages(n.text||'');showTextPage();
+ textPages=n.textBeats|| (n.mood==='horror'&&n.speaker==='婆さん'?(n.text||'').split(/\n\s*\n/).filter(Boolean).flatMap(splitPages):splitPages(n.text||''));showTextPage();
  if(n.card){currentText=n.text||'';showAll()}
  if(skip){if(!wasSeen||n.reveal||n.card||n.silent){stopSkip()}else{showAll();finishPan();skipTimer=setTimeout(next,90)}}
 }
 function start(ch='ch01'){if(!Object.hasOwn(STORY,ch))return;cancelTransition();closeModal(false);stopTimers();chapter=ch;index=0;trail=[];notes=[];stopSkip();visited[ch]=true;write('visited-v3',visited);auto=false;playing=true;stage={bg:'village',place:'',day:'DAY 01',night:false,actors:[],expressions:{}};$('title-screen').hidden=true;$('game-screen').hidden=false;showUi();$('auto').setAttribute('aria-pressed','false');present();$('dialogue').focus({preventScroll:true})}
-function next(){if(transitioning||!playing||$('modal').open||$('dialogue-wrap').hidden)return;if(typing){showAll();return}if(STORY[chapter][index]?.choice)return;if(STORY[chapter][index]?.end){endScene();return}clickSound();if(textPage+1<textPages.length){textPage++;showTextPage();if(skip){showAll();skipTimer=setTimeout(next,90)}return}index++;present()}
+function next(){if(transitioning||!playing||$('modal').open||$('dialogue-wrap').hidden)return;if(typing){showAll();return}if(STORY[chapter][index]?.choice)return;if(STORY[chapter][index]?.end){endScene();return}clickSound();if(textPage+1<textPages.length){textPage++;showTextPage(true);if(skip){showAll();skipTimer=setTimeout(next,90)}return}index++;present()}
 function choose(k){if(transitioning)return false;const n=STORY[chapter][index];if(!n?.choice||!Number.isInteger(k)||!n.options[k])return false;const o=n.options[k];clickSound();if(o.chapter){moveTo(o.chapter);return true}const dest=STORY[chapter].findIndex(v=>v.label===o.target);if(dest<0)return false;index=dest;present();$('dialogue').focus({preventScroll:true});return true}
 function restore(s){if(!validSave(s)){toast('このデータは読み込めませんでした。');return false}cancelTransition();closeModal(false);stopTimers();chapter=s.chapter;index=s.index;trail=[...s.trail];notes=Array.isArray(s.notes)?s.notes:[];stage=s.stage&&A.backgrounds[s.stage.bg]?clone(s.stage):{bg:'village',place:'',day:'DAY 01',night:false,actors:[],expressions:{}};stopSkip();playing=true;auto=false;$('auto').setAttribute('aria-pressed','false');$('title-screen').hidden=true;$('game-screen').hidden=false;showUi();present(false,true);if(!STORY[chapter][index]?.choice&&!STORY[chapter][index]?.end){textPage=Math.max(0,Math.min(Number(s.textPage)||0,textPages.length-1));showTextPage()}return true}
 function toTitle(){stopSkip();cancelTransition();stopTimers();auto=false;playing=false;syncMusic();closeModal(false);$('game-screen').hidden=true;$('title-screen').hidden=false;$('continue').disabled=!validSave(read('auto',null));$('start').focus({preventScroll:true})}
