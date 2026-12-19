@@ -100,16 +100,55 @@ const prints={
  festival:{src:'assets/mizuokuri-photo.png',alt:'川辺で白い茶碗を手に、白い祭り装束の女の子が笑っている。'}
 };
 const warmed=new Map();
-function warmPhoto(key){
- if(warmed.has(key))return;
- const img=new Image();
- img.src=prints[key].src;
- warmed.set(key,img);
+function loadPrintImage(src){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>resolve(img);
+  img.onerror=()=>reject(new Error('Could not load print asset'));
+  img.src=src;
+ });
 }
+async function composeFriendsPrint(){
+ // The original PNG supplies only the paper border and caption. Reuse the
+ // game's canonical portraits for the exposed area, at the original crop.
+ const [frame,inn,daisuke,takeru,nagi]=await Promise.all([
+  prints.friends.src,A.backgrounds.innExterior,
+  A.characters.daisuke.images.surprised,A.characters.takeru.images.laugh,
+  A.characters.npc.images.laugh
+ ].map(loadPrintImage));
+ const canvas=document.createElement('canvas');
+ canvas.width=frame.naturalWidth;
+ canvas.height=frame.naturalHeight;
+ const ctx=canvas.getContext('2d');
+ ctx.drawImage(frame,0,0);
+ ctx.save();
+ ctx.beginPath();
+ ctx.rect(42,42,912,1038);
+ ctx.clip();
+ ctx.imageSmoothingQuality='high';
+ const layer=(img,x,y,scale)=>ctx.drawImage(img,x,y,img.naturalWidth*scale,img.naturalHeight*scale);
+ layer(inn,-942,42,1.723);
+ layer(daisuke,-82,62,.623);
+ layer(takeru,178,62,.623);
+ layer(nagi,492,62,.623);
+ ctx.restore();
+ return canvas.toDataURL('image/png');
+}
+function warmPhoto(key){
+ if(!warmed.has(key)){
+  const ready=(key==='friends'?composeFriendsPrint():loadPrintImage(prints[key].src).then(img=>img.src))
+   .catch(()=>{warmed.delete(key);return prints[key].src});
+  warmed.set(key,ready);
+ }
+ return warmed.get(key);
+}
+let printRequest=0;
 function clearPhoto(){
  const screen=$('game-screen'),stage=$('photo-stage');
  stage.hidden=true;
  stage.dataset.print='';
+ printRequest++;
+ $('photo-print').removeAttribute('src');
  for(const name of ['photo-mode','snapshot','expose','group-pose'])screen.classList.remove(name);
 }
 function alignPhoto(){
@@ -135,7 +174,16 @@ function presentPhoto(n,play){
   const photo=prints[n.photo];
   surface.dataset.print=n.photo;
   print.alt=photo.alt;
-  print.src=photo.src;
+  if(n.photo==='friends'){
+   const request=++printRequest;
+   print.removeAttribute('src');
+   warmPhoto(n.photo).then(src=>{
+    if(request===printRequest&&surface.dataset.print==='friends')print.src=src;
+   });
+  }else{
+   printRequest++;
+   print.src=photo.src;
+  }
  }
  surface.dataset.snapshot=n.shutter?'yes':'no';
  surface.hidden=false;
