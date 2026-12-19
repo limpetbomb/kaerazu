@@ -206,3 +206,11 @@
 .game-screen .actor:not([data-character="sakaki"]) img { translate: 0 -12%; }
 
 #size-value,#bgm-value{white-space:nowrap;color:#456477;font-size:12px;font-variant-numeric:tabular-nums}
+
+#cinematic.night-close{background:#090e20}
+#cinematic.night-close::before{content:"";position:absolute;inset:-30px;background:center/cover url("assets/stills/kaerazu-night.png?v=night07");filter:blur(25px) brightness(.43)}
+#cinematic.night-close #camera-image{background-size:cover}
+@media(max-aspect-ratio: 6/5){
+ #cinematic.night-close #camera-image{inset:0 0 23%;background-size:contain}
+ #game-screen:has(#show-ui:not([hidden])) #cinematic.night-close #camera-image{inset:0}
+}

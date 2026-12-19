@@ -55,6 +55,9 @@ function updateCinematicImage(shot){
 }
 function cinematic(shot){
  stopCinematic();$('cinematic').hidden=false;$('game-screen').classList.add('cinematic-mode');$('cinematic').classList.toggle('landscape-shot',!shot.still);updateCinematicImage(shot);
+ const nightClose=shot.still==='almostKiss';
+ $('cinematic').classList.toggle('night-close',nightClose);
+ if(nightClose){$('camera-plane').style.transform='none';$('camera-image').style.backgroundPosition='center';return}
  const plane=$('camera-plane');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const frames=shot.motion==='still'?[{transform:'scale(1)'},{transform:'scale(1)'}]:shot.motion==='up'?[{transform:'translateY(-4%) scale(1.1)'},{transform:'translateY(4%) scale(1.1)'}]:[{transform:'translateX(4%) scale(1.1)',backgroundPosition:'left center'},{transform:'translateX(-4%) scale(1.1)',backgroundPosition:'right center'}];
